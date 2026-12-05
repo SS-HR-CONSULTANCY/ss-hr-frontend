@@ -47,6 +47,7 @@ import { adminFetchAllPlatformLeads } from "@/utils/apis/adminPlatformLeadsApi";
 import { adminFetchAllBills } from "@/utils/apis/adminBillApi";
 import { adminFetchDailyDutiesPendingCount } from "@/utils/apis/adminDailyDutyApi";
 import { adminFetchAllFSSContacts } from "@/utils/apis/adminFullStackContactApi";
+import NotificationBell from "@/components/common/NotificationBell";
 
 const formatDuration = (ms: number): string => {
   const totalSec = Math.floor(ms / 1000);
@@ -226,15 +227,18 @@ const Sidebar: React.FC<SidebarProps> = ({ routes }) => {
             <span className="text-2xl font-bold tracking-tight block truncate capitalize min-w-0" style={{ color: "#00b5cc" }} title={user?.fullName || user?.email || "Dashboard"}>
               {user?.fullName || user?.email || "Dashboard"}
             </span>
-            {showPresence && todaySessionMs !== null && (
-              <span
-                className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold tabular-nums bg-[#e0f7fa] text-[#00838f] border border-[#b2ebf2] dark:bg-cyan-950/50 dark:text-cyan-300 dark:border-cyan-800"
-                title="Total logged-in time today"
-              >
-                <Clock className="w-3.5 h-3.5" />
-                {formatDuration(todaySessionMs)}
-              </span>
-            )}
+            <span className="shrink-0 flex items-center gap-1">
+              {showPresence && todaySessionMs !== null && (
+                <span
+                  className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold tabular-nums bg-[#e0f7fa] text-[#00838f] border border-[#b2ebf2] dark:bg-cyan-950/50 dark:text-cyan-300 dark:border-cyan-800"
+                  title="Total logged-in time today"
+                >
+                  <Clock className="w-3.5 h-3.5" />
+                  {formatDuration(todaySessionMs)}
+                </span>
+              )}
+              {showPresence && <NotificationBell />}
+            </span>
           </li>
           
           {routes.filter((r) => {

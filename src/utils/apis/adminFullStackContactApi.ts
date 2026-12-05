@@ -1,19 +1,8 @@
 import { axiosInstance } from "@/lib/axios";
+import { fixNoteGrammarWithAI } from "@/utils/helpers/noteGrammar";
 
-/** A call recording or chat screenshot attached to a contact. */
-export interface IFSSAttachment {
-  _id: string;
-  kind: "audio" | "image";
-  fileName: string;
-  /** Served path, e.g. /uploads/fss-attachments/<file> (relative to the API base) */
-  url: string;
-  originalName: string;
-  mimeType: string;
-  size: number;
-  note?: string;
-  uploadedBy?: string;
-  uploadedAt: string;
-}
+export type { IContactAttachment as IFSSAttachment } from "@/types/contactAttachment";
+import type { IContactAttachment } from "@/types/contactAttachment";
 
 export interface IFSSActivity {
   type: 'status' | 'comment' | 'schedule' | 'assignment';
@@ -59,7 +48,7 @@ export interface IFullStackContact {
     role: string;
   }[];
   activityLog: IFSSActivity[];
-  attachments?: IFSSAttachment[];
+  attachments?: IContactAttachment[];
   createdAt: string;
   updatedAt: string;
 }
@@ -170,8 +159,17 @@ export const adminDeleteFSSAttachment = async (id: string, attachmentId: string)
   return res.data.data;
 };
 
-export const adminAssignFSSContact = async (id: string, staffIds: string[]): Promise<IFullStackContact> => {
-  const res = await axiosInstance.patch(`/admin/full-stack-contacts/${id}/assign`, { staffIds });
+export const adminAssignFSSContact = async (
+  id: string,
+  staffIds: string[],
+  note?: string
+): Promise<IFullStackContact> => {
+  const res = await axiosInstance.patch(`/admin/full-stack-contacts/${id}/assign`, { staffIds, note });
+  return res.data.data;
+};
+
+export const adminFetchFSSContact = async (id: string): Promise<IFullStackContact> => {
+  const res = await axiosInstance.get(`/admin/full-stack-contacts/${id}`);
   return res.data.data;
 };
 
@@ -210,65 +208,6 @@ export const adminFormatAuditReport = async (data: {
   return res.data.data;
 };
 
-export const adminSummarizeFSSLeadComment = async (
-  content: string,
-  companyName?: string,
-  website?: string,
-  status?: string,
-  scheduledDate?: string
-): Promise<string> => {
-  if (!content || !content.trim()) {
-    throw new Error("No conversation content provided to summarize.");
-  }
-
-  // 1. Try backend endpoint first
-  try {
-    const res = await axiosInstance.post("/admin/full-stack-contacts/summarize-comment", {
-      content,
-      companyName,
-      website,
-      status,
-      scheduledDate,
-    });
-    if (res?.data?.data?.summary) {
-      return res.data.data.summary;
-    }
-  } catch (err) {
-    console.warn("Backend FSS summarization failed, falling back to direct OpenAI...", err);
-  }
-
-  // 2. Direct OpenAI fallback
-  const apiKey = import.meta.env.VITE_OPENAI_API_KEY;
-  if (apiKey) {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini",
-        temperature: 0.3,
-        messages: [
-          {
-            role: "system",
-            content:
-              'You are an expert telesales CRM assistant for "Full Stack Solutions" (a modern software development and web design agency). You summarize telesales call remarks or WhatsApp chats with business clients (companies, NOT job candidates).\n\nSummarize the conversation into a concise, professional CRM activity note (1 to 3 short sentences or clean lines).\nHighlight:\n1. Client website / digital status (e.g. has existing website, lacks website, needs modern redesign).\n2. Requirements discussed, if any.\n3. Client interest level or feedback (interested, already has internal team, unengaged, declined).\n4. Outcome & next step:\n   - CRITICAL: If the lead status is "Lost", "Not Interested", or if the client refused, showed no interest, or did not engage, DO NOT suggest or invent a follow-up action. Clearly state that the lead is closed/lost and no further follow-up is needed.\n   - Only mention a follow-up if the client explicitly requested one or asked for a proposal/call.\n\nStrict Rules:\n- This is a B2B business client, NEVER refer to them as an applicant, job seeker, or candidate.\n- Never use markdown heading hashes (\'#\', \'##\', \'###\').\n- Output ONLY the note text directly without quotes or preamble.',
-          },
-          {
-            role: "user",
-            content: `Company: ${companyName || "N/A"}\nWebsite: ${website || "N/A"}\nLead Status: ${status || "N/A"}\nCall Remarks / Notes: ${content.trim()}`,
-          },
-        ],
-        max_tokens: 300,
-      }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const s = data?.choices?.[0]?.message?.content?.trim();
-      if (s) return s.replace(/^#{1,6}\s*/gm, "").trim();
-    }
-  }
-
-  throw new Error("AI summarization failed. Please check your backend connection or OpenAI key.");
-};
+/** AI only corrects grammar and formatting of the note. */
+export const adminSummarizeFSSLeadComment = (content: string): Promise<string> =>
+  fixNoteGrammarWithAI("/admin/full-stack-contacts/summarize-comment", content);

@@ -13,23 +13,27 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { axiosInstance } from "@/lib/axios";
-import {
-  adminDeleteFSSAttachment,
-  adminUploadFSSAttachments,
-  type IFSSAttachment,
-  type IFullStackContact,
-} from "@/utils/apis/adminFullStackContactApi";
+import type { IContactAttachment } from "@/types/contactAttachment";
 
-interface Props {
-  contact: IFullStackContact;
+interface AttachableContact {
+  _id: string;
+  attachments?: IContactAttachment[];
+}
+
+interface Props<T extends AttachableContact> {
+  contact: T;
+  /** Uploads files to the contact and resolves with the updated contact. */
+  uploadFiles: (id: string, files: File[], note: string, onProgress: (percent: number) => void) => Promise<T>;
+  /** Deletes one attachment and resolves with the updated contact. */
+  deleteAttachment: (id: string, attachmentId: string) => Promise<T>;
   /** Called with the updated contact after an upload or delete. */
-  onChange: (updated: IFullStackContact) => void;
+  onChange: (updated: T) => void;
 }
 
 // Keep in step with the backend limits (fssAttachmentUpload.ts).
 const MAX_BYTES = 50 * 1024 * 1024;
 const MAX_FILES = 10;
-const AUDIO_EXT = /\.(mp3|m4a|aac|wav|ogg|oga|opus|amr|3gp|webm|flac|wma)$/i;
+const AUDIO_EXT = /\.(mp3|mp4|m4a|aac|wav|ogg|oga|opus|amr|3gp|webm|flac|wma)$/i;
 const IMAGE_EXT = /\.(jpe?g|png|webp|gif|heic|heif|bmp)$/i;
 
 const kindOf = (f: File): "audio" | "image" | null => {
@@ -45,15 +49,15 @@ const formatWhen = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** Absolute URL for a served attachment path (the API base already ends in /api). */
-const fileUrl = (a: IFSSAttachment) => `${(axiosInstance.defaults.baseURL || "").replace(/\/$/, "")}${a.url}`;
+const fileUrl = (a: IContactAttachment) => `${(axiosInstance.defaults.baseURL || "").replace(/\/$/, "")}${a.url}`;
 
-const FSSAttachmentsPanel: React.FC<Props> = ({ contact, onChange }) => {
+function ContactAttachmentsPanel<T extends AttachableContact>({ contact, uploadFiles, deleteAttachment, onChange }: Props<T>) {
   const [pending, setPending] = useState<File[]>([]);
   const [note, setNote] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
-  const [preview, setPreview] = useState<IFSSAttachment | null>(null);
+  const [preview, setPreview] = useState<IContactAttachment | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const attachments = [...(contact.attachments || [])].sort(
@@ -126,7 +130,7 @@ const FSSAttachmentsPanel: React.FC<Props> = ({ contact, onChange }) => {
     if (!pending.length || uploading) return;
     setProgress(0);
     try {
-      const updated = await adminUploadFSSAttachments(contact._id, pending, note, setProgress);
+      const updated = await uploadFiles(contact._id, pending, note, setProgress);
       onChange(updated);
       toast.success(`${pending.length} file${pending.length > 1 ? "s" : ""} attached`);
       setPending([]);
@@ -138,11 +142,11 @@ const FSSAttachmentsPanel: React.FC<Props> = ({ contact, onChange }) => {
     }
   };
 
-  const handleDelete = async (a: IFSSAttachment) => {
+  const handleDelete = async (a: IContactAttachment) => {
     if (!window.confirm(`Delete "${a.originalName || "this attachment"}"? This cannot be undone.`)) return;
     setDeletingId(a._id);
     try {
-      const updated = await adminDeleteFSSAttachment(contact._id, a._id);
+      const updated = await deleteAttachment(contact._id, a._id);
       onChange(updated);
       if (preview?._id === a._id) setPreview(null);
       toast.success("Attachment removed");
@@ -153,7 +157,7 @@ const FSSAttachmentsPanel: React.FC<Props> = ({ contact, onChange }) => {
     }
   };
 
-  const DeleteButton: React.FC<{ a: IFSSAttachment; className?: string }> = ({ a, className = "" }) => (
+  const DeleteButton: React.FC<{ a: IContactAttachment; className?: string }> = ({ a, className = "" }) => (
     <button
       type="button"
       onClick={(e) => {
@@ -169,7 +173,7 @@ const FSSAttachmentsPanel: React.FC<Props> = ({ contact, onChange }) => {
     </button>
   );
 
-  const Meta: React.FC<{ a: IFSSAttachment }> = ({ a }) => (
+  const Meta: React.FC<{ a: IContactAttachment }> = ({ a }) => (
     <div className="text-[10px] text-gray-400 truncate">
       {formatSize(a.size)} · {formatWhen(a.uploadedAt)}
       {a.uploadedBy ? ` · by ${a.uploadedBy}` : ""}
@@ -220,7 +224,7 @@ const FSSAttachmentsPanel: React.FC<Props> = ({ contact, onChange }) => {
             ref={inputRef}
             type="file"
             multiple
-            accept="audio/*,image/*,.m4a,.amr,.3gp,.opus,.aac"
+            accept="audio/*,image/*,.mp4,.m4a,.amr,.3gp,.opus,.aac"
             className="hidden"
             onChange={(e) => {
               if (e.target.files) addFiles(e.target.files);
@@ -403,6 +407,6 @@ const FSSAttachmentsPanel: React.FC<Props> = ({ contact, onChange }) => {
       )}
     </div>
   );
-};
+}
 
-export default FSSAttachmentsPanel;
+export default ContactAttachmentsPanel;
