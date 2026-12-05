@@ -21,6 +21,7 @@ import {
   CalendarDays,
   ChevronsLeft,
   ChevronsRight,
+  Paperclip,
 } from "lucide-react";
 
 import {
@@ -33,12 +34,11 @@ import {
   adminDeleteFSSContact,
   adminSummarizeFSSLeadComment,
   type IFullStackContact,
-  type IWebsiteAudit,
 } from "@/utils/apis/adminFullStackContactApi";
 import StaffMultiSelect from "@/components/admin/StaffMultiSelect";
 import { adminFetchSystemStaff, type AssignedStaff } from "@/utils/apis/adminPlatformLeadsApi";
 import LeadActivityModal from "@/components/admin/LeadActivityModal";
-import WebsiteAuditReportPanel from "@/components/admin/WebsiteAuditReportPanel";
+import FSSAttachmentsPanel from "@/components/admin/FSSAttachmentsPanel";
 import type { ImportedCustomer, ImportedCustomerActivity } from "@/utils/apis/adminPlatformLeadsApi";
 import {
   Dialog,
@@ -49,12 +49,13 @@ import {
 } from "@/components/ui/dialog";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { isMissedFollowUp, getTodayString } from "@/utils/helpers/followUp";
+import NewStatusTag from "@/components/common/NewStatusTag";
+import NewFilterButton from "@/components/common/NewFilterButton";
 
 const FSS_TODAY_FILTER_KEY = "fss.todayFilter";
 
 const FSS_STATUS_OPTIONS = [
   "Pending",
-  "Contacted",
   "Need Follow Up",
   "In Discussion",
   "Completed",
@@ -112,7 +113,6 @@ const ScheduledDateCell: React.FC<{ date?: string; missed: boolean }> = ({ date,
 
 const STATUS_ACTIVE_CLASS: Record<string, string> = {
   Pending: "bg-yellow-500 border-yellow-500 text-white",
-  Contacted: "bg-blue-600 border-blue-600 text-white",
   "Need Follow Up": "bg-orange-500 border-orange-500 text-white",
   "In Discussion": "bg-purple-600 border-purple-600 text-white",
   Completed: "bg-emerald-600 border-emerald-600 text-white",
@@ -123,8 +123,6 @@ const getStatusBadgeClass = (status: string) => {
   switch (status) {
     case "Pending":
       return "bg-yellow-50 text-yellow-700 dark:bg-yellow-950/40 dark:text-yellow-300 border-yellow-200 dark:border-yellow-900/50";
-    case "Contacted":
-      return "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border-blue-200 dark:border-blue-900/50";
     case "Need Follow Up":
       return "bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300 border-orange-200 dark:border-orange-900/50";
     case "In Discussion":
@@ -261,6 +259,8 @@ const FullStackSolutionsPage: React.FC = () => {
   const [debouncedSearch, setDebouncedSearch] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [assignedStaffFilter, setAssignedStaffFilter] = useState<string>("all");
+  // "New" filter: contacts that moved into their current status in the last 24 hours
+  const [newOnly, setNewOnly] = useState<boolean>(false);
   // "Today" filter is persisted so it survives a refresh until cleared.
   const [scheduledDateFilter, setScheduledDateFilter] = useState<string>(() => {
     try {
@@ -329,6 +329,7 @@ const FullStackSolutionsPage: React.FC = () => {
       statusFilter,
       assignedStaffFilter,
       scheduledDateFilter,
+      newOnly,
     ],
     queryFn: () =>
       adminFetchAllFSSContacts({
@@ -338,6 +339,7 @@ const FullStackSolutionsPage: React.FC = () => {
         status: statusFilter,
         assignedTo: assignedStaffFilter,
         scheduledDate: scheduledDateFilter,
+        newOnly,
       }),
   });
 
@@ -346,14 +348,15 @@ const FullStackSolutionsPage: React.FC = () => {
   const totalCount = contactsResponse?.total || 0;
 
   // Keep the last known status counts so the filter-button badges don't flash to 0 while refetching
-  const [statusCounts, setStatusCounts] = useState<{ all: number; byStatus: Record<string, number> }>({
+  const [statusCounts, setStatusCounts] = useState<{ all: number; newCount: number; byStatus: Record<string, number> }>({
     all: 0,
+    newCount: 0,
     byStatus: {},
   });
   useEffect(() => {
     const stats = contactsResponse?.stats;
     if (!stats) return;
-    setStatusCounts({ all: stats.total || 0, byStatus: stats.statusCounts || {} });
+    setStatusCounts({ all: stats.total || 0, newCount: stats.newCount || 0, byStatus: stats.statusCounts || {} });
   }, [contactsResponse]);
 
   // Live duplicate check for the client name typed in the Add form (debounced)
@@ -508,28 +511,15 @@ const FullStackSolutionsPage: React.FC = () => {
     telecallMutation.mutate({ id: selectedContact._id, data: payload });
   };
 
-  const handleSaveAudit = async (audit: IWebsiteAudit, newWebsite?: string) => {
-    if (!selectedContact) return;
-    try {
-      const updated = await adminTelecallFSSContact(selectedContact._id, {
-        websiteAudit: audit,
-        ...(newWebsite ? { website: newWebsite } : {}),
-      });
-      queryClient.invalidateQueries({ queryKey: ["fss-contacts"] });
-      setSelectedContact(updated);
-      toast.success("Website audit report saved successfully");
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || "Failed to save website audit report");
-    }
-  };
-
-  const renderWebsiteAudit = () => {
+  const renderAttachments = () => {
     if (!selectedContact) return null;
     return (
-      <WebsiteAuditReportPanel
+      <FSSAttachmentsPanel
         contact={selectedContact}
-        onSaveAudit={handleSaveAudit}
-        isSaving={telecallMutation.isPending}
+        onChange={(updated) => {
+          setSelectedContact(updated);
+          queryClient.invalidateQueries({ queryKey: ["fss-contacts"] });
+        }}
       />
     );
   };
@@ -546,6 +536,7 @@ const FullStackSolutionsPage: React.FC = () => {
     setStatusFilter("all");
     setAssignedStaffFilter("all");
     setScheduledDateFilter("any");
+    setNewOnly(false);
     setPage(1);
   };
 
@@ -740,6 +731,17 @@ const FullStackSolutionsPage: React.FC = () => {
           {isTodayFilter && <X className="w-3 h-3" />}
         </button>
 
+        {/* New quick filter: moved into their current status in the last 24 hours */}
+        <NewFilterButton
+          active={newOnly}
+          count={statusCounts.newCount}
+          onToggle={() => {
+            setNewOnly((v) => !v);
+            setPage(1);
+          }}
+          className="py-1.5"
+        />
+
         {/* Filters */}
         <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
           {/* Status Filter */}
@@ -779,7 +781,7 @@ const FullStackSolutionsPage: React.FC = () => {
           })}
 
           {/* Reset Filters */}
-          {(searchTerm || statusFilter !== "all" || assignedStaffFilter !== "all" || scheduledDateFilter !== "any") && (
+          {(searchTerm || statusFilter !== "all" || assignedStaffFilter !== "all" || scheduledDateFilter !== "any" || newOnly) && (
             <button
               onClick={resetAllFilters}
               title="Reset all filters"
@@ -869,8 +871,9 @@ const FullStackSolutionsPage: React.FC = () => {
                     >
                       {/* Name & Company */}
                       <td className="px-4 py-1.5">
-                        <div className="font-semibold text-gray-900 dark:text-gray-100">
-                          <span title={contact.name}>{truncateText(contact.name)}</span>
+                        <div className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-1.5 min-w-0">
+                          <span title={contact.name} className="truncate">{truncateText(contact.name)}</span>
+                          <NewStatusTag lead={contact} />
                         </div>
                         {contact.companyName && contact.companyName.trim().toLowerCase() !== contact.name.trim().toLowerCase() ? (
                           <div className="text-[11px] text-gray-500 flex items-center gap-1 mt-0.5">
@@ -1261,8 +1264,9 @@ const FullStackSolutionsPage: React.FC = () => {
         statusOptions={FSS_STATUS_OPTIONS}
         detailsLabel="Contact Info"
         renderDetails={renderContactDetails}
-        reportLabel="Website Audit"
-        renderReport={renderWebsiteAudit}
+        reportLabel={`Attachments${selectedContact?.attachments?.length ? ` (${selectedContact.attachments.length})` : ""}`}
+        reportIcon={<Paperclip className="w-3.5 h-3.5" />}
+        renderReport={renderAttachments}
         onSummarizeComment={(content, cust, currentStatus, schedDate) =>
           adminSummarizeFSSLeadComment(
             content,

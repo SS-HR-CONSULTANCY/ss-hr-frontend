@@ -47,6 +47,8 @@ export interface FetchFunctionParams<T = string> {
     state?: string;
     assignedTo?: string;
     today?: string;
+    /** Only contacts that moved into their current status in the last 24 hours */
+    newOnly?: boolean;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
   };

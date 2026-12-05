@@ -1,5 +1,20 @@
 import { axiosInstance } from "@/lib/axios";
 
+/** A call recording or chat screenshot attached to a contact. */
+export interface IFSSAttachment {
+  _id: string;
+  kind: "audio" | "image";
+  fileName: string;
+  /** Served path, e.g. /uploads/fss-attachments/<file> (relative to the API base) */
+  url: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  note?: string;
+  uploadedBy?: string;
+  uploadedAt: string;
+}
+
 export interface IFSSActivity {
   type: 'status' | 'comment' | 'schedule' | 'assignment';
   from?: string;
@@ -30,10 +45,12 @@ export interface IFullStackContact {
   projectDescription?: string;
   website?: string;
   websiteAudit?: IWebsiteAudit;
-  status: 'Pending' | 'Contacted' | 'Need Follow Up' | 'In Discussion' | 'Quotation Sent' | 'Converted' | 'Completed' | 'Lost';
+  status: 'Pending' | 'Need Follow Up' | 'In Discussion' | 'Quotation Sent' | 'Converted' | 'Completed' | 'Lost';
   comment?: string;
   scheduledDate?: string;
   scheduledAt?: string;
+  /** When the contact entered its current status */
+  statusChangedAt?: string;
   /** A contact can be assigned to several staff members */
   assignedTo?: {
     _id: string;
@@ -42,6 +59,7 @@ export interface IFullStackContact {
     role: string;
   }[];
   activityLog: IFSSActivity[];
+  attachments?: IFSSAttachment[];
   createdAt: string;
   updatedAt: string;
 }
@@ -59,6 +77,8 @@ export interface FSSContactsResponse {
     contacted: number;
     needFollowUp: number;
     converted: number;
+    /** Contacts that moved into their current status in the last 24 hours */
+    newCount?: number;
     statusCounts?: Record<string, number>;
   };
 }
@@ -72,6 +92,8 @@ export interface FSSFetchParams {
   state?: string;
   assignedTo?: string;
   scheduledDate?: string;
+  /** Only contacts that moved into their current status in the last 24 hours */
+  newOnly?: boolean;
 }
 
 export const adminFetchAllFSSContacts = async (params: FSSFetchParams): Promise<FSSContactsResponse> => {
@@ -84,6 +106,7 @@ export const adminFetchAllFSSContacts = async (params: FSSFetchParams): Promise<
   if (params.state && params.state !== "all") queryParams.set("state", params.state);
   if (params.assignedTo && params.assignedTo !== "all") queryParams.set("assignedTo", params.assignedTo);
   if (params.scheduledDate && params.scheduledDate !== "any") queryParams.set("scheduledDate", params.scheduledDate);
+  if (params.newOnly) queryParams.set("newOnly", "true");
 
   const res = await axiosInstance.get(`/admin/full-stack-contacts?${queryParams.toString()}`);
   return res.data.data;
@@ -121,6 +144,29 @@ export const adminTelecallFSSContact = async (
   }
 ): Promise<IFullStackContact> => {
   const res = await axiosInstance.patch(`/admin/full-stack-contacts/${id}/telecall`, data);
+  return res.data.data;
+};
+
+export const adminUploadFSSAttachments = async (
+  id: string,
+  files: File[],
+  note?: string,
+  onProgress?: (percent: number) => void
+): Promise<IFullStackContact> => {
+  const form = new FormData();
+  files.forEach((f) => form.append("files", f));
+  if (note?.trim()) form.append("note", note.trim());
+  const res = await axiosInstance.post(`/admin/full-stack-contacts/${id}/attachments`, form, {
+    headers: { "Content-Type": "multipart/form-data" },
+    onUploadProgress: (e) => {
+      if (onProgress && e.total) onProgress(Math.round((e.loaded / e.total) * 100));
+    },
+  });
+  return res.data.data;
+};
+
+export const adminDeleteFSSAttachment = async (id: string, attachmentId: string): Promise<IFullStackContact> => {
+  const res = await axiosInstance.delete(`/admin/full-stack-contacts/${id}/attachments/${attachmentId}`);
   return res.data.data;
 };
 

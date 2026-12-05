@@ -39,6 +39,9 @@ export const buildQueryParams = (
     if (params.pagination.today) {
       query.append("today", params.pagination.today);
     }
+    if (params.pagination.newOnly) {
+      query.append("newOnly", "true");
+    }
     if (params.pagination.sortBy) {
       query.append("sortBy", params.pagination.sortBy);
     }

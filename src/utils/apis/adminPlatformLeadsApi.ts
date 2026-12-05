@@ -31,6 +31,8 @@ export interface ImportedCustomer {
   isNewLead?: boolean;
   comment: string;
   scheduledDate?: string;
+  /** When the lead entered its current status */
+  statusChangedAt?: string;
   assignedTo?: AssignedStaff | string | null;
   activityLog?: ImportedCustomerActivity[];
   createdAt: string;

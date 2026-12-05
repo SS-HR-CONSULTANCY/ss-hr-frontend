@@ -81,6 +81,8 @@ interface LeadActivityModalProps {
   renderDetails?: (customer: ImportedCustomer) => React.ReactNode;
   /** Label for the website audit/report tab. */
   reportLabel?: string;
+  /** Icon for the report tab (defaults to a globe). */
+  reportIcon?: React.ReactNode;
   /** Custom content for the website audit/report tab. */
   renderReport?: (customer: ImportedCustomer) => React.ReactNode;
   /** Custom summarizer function for comment/notes (e.g. for B2B company telesales). */
@@ -98,12 +100,9 @@ type Tab = "update" | "history" | "details" | "report";
 
 const STATUS_OPTIONS = [
   "Pending",
-  "Contacted",
-  "Re-contacted",
   "Need Follow Up",
   "Not Interested",
   "Processing Application",
-  "Rejected Application",
   "Completed",
 ];
 
@@ -322,6 +321,7 @@ const LeadActivityModal: React.FC<LeadActivityModalProps> = ({
   detailsLabel,
   renderDetails,
   reportLabel,
+  reportIcon,
   renderReport,
   onSummarizeComment,
 }) => {
@@ -389,44 +389,27 @@ const LeadActivityModal: React.FC<LeadActivityModalProps> = ({
 
   if (!isOpen || !customer) return null;
 
-  const isRecontact = status === "Re-contacted" || status === "Recontacted";
   const isScheduleStatus = isSchedulableStatus(status);
   // Date picker is shown (but not required) for these statuses.
   const isOptionalSchedule = !isScheduleStatus && optionalScheduleStatuses.includes(status);
   const showSchedulePicker = isScheduleStatus || isOptionalSchedule;
   const missedFollowUp = isMissedFollowUp(status, scheduledDate);
 
-  const scheduleTheme = isRecontact
-    ? {
-        title: "Schedule Next Re-contact Date",
-        badge: "Re-contact Schedule",
-        containerCls:
-          "border-2 border-cyan-400 dark:border-cyan-600 bg-gradient-to-br from-cyan-50/90 via-sky-50/50 to-blue-50/30 dark:from-cyan-950/40 dark:via-sky-950/20 dark:to-blue-950/20 ring-2 ring-cyan-400/20 shadow-xs",
-        badgeCls:
-          "bg-cyan-100 text-cyan-800 dark:bg-cyan-900/60 dark:text-cyan-300 border-cyan-300 dark:border-cyan-700",
-        iconCls: "text-cyan-600 dark:text-cyan-400",
-        activeChipCls: "bg-cyan-600 text-white border-cyan-600 shadow-xs",
-        chipCls:
-          "bg-white/90 dark:bg-gray-800 border-cyan-200 dark:border-cyan-800 text-cyan-900 dark:text-cyan-200 hover:bg-cyan-100/70 dark:hover:bg-cyan-900/40",
-        inputFocusCls: "focus:ring-cyan-500/30 focus:border-cyan-500",
-        dateBannerCls:
-          "bg-cyan-100/80 text-cyan-900 dark:bg-cyan-900/50 dark:text-cyan-200 border-cyan-200 dark:border-cyan-800",
-      }
-    : {
-        title: isOptionalSchedule ? "Scheduled Date (Optional)" : "Schedule Next Follow-up Date",
-        badge: isOptionalSchedule ? "Optional" : "Follow-up Schedule",
-        containerCls:
-          "border-2 border-amber-400 dark:border-amber-600 bg-gradient-to-br from-amber-50/90 via-orange-50/50 to-yellow-50/30 dark:from-amber-950/40 dark:via-orange-950/20 dark:to-yellow-950/20 ring-2 ring-amber-400/20 shadow-xs",
-        badgeCls:
-          "bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300 border-amber-300 dark:border-amber-700",
-        iconCls: "text-amber-600 dark:text-amber-400",
-        activeChipCls: "bg-amber-600 text-white border-amber-600 shadow-xs",
-        chipCls:
-          "bg-white/90 dark:bg-gray-800 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 hover:bg-amber-100/70 dark:hover:bg-amber-900/40",
-        inputFocusCls: "focus:ring-amber-500/30 focus:border-amber-500",
-        dateBannerCls:
-          "bg-amber-100/80 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200 border-amber-200 dark:border-amber-800",
-      };
+  const scheduleTheme = {
+    title: isOptionalSchedule ? "Scheduled Date (Optional)" : "Schedule Next Follow-up Date",
+    badge: isOptionalSchedule ? "Optional" : "Follow-up Schedule",
+    containerCls:
+      "border-2 border-amber-400 dark:border-amber-600 bg-gradient-to-br from-amber-50/90 via-orange-50/50 to-yellow-50/30 dark:from-amber-950/40 dark:via-orange-950/20 dark:to-yellow-950/20 ring-2 ring-amber-400/20 shadow-xs",
+    badgeCls:
+      "bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300 border-amber-300 dark:border-amber-700",
+    iconCls: "text-amber-600 dark:text-amber-400",
+    activeChipCls: "bg-amber-600 text-white border-amber-600 shadow-xs",
+    chipCls:
+      "bg-white/90 dark:bg-gray-800 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 hover:bg-amber-100/70 dark:hover:bg-amber-900/40",
+    inputFocusCls: "focus:ring-amber-500/30 focus:border-amber-500",
+    dateBannerCls:
+      "bg-amber-100/80 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200 border-amber-200 dark:border-amber-800",
+  };
   const isNew = isNewPlatformLead(customer);
   const whatsappUrl = buildWhatsAppUrl(customer.phone, customer.name, currentUserName);
   const assignedStaffObj =
@@ -484,7 +467,7 @@ const LeadActivityModal: React.FC<LeadActivityModalProps> = ({
           {
             id: "report" as Tab,
             label: reportLabel || "Website Audit",
-            icon: <Globe className="w-3.5 h-3.5" />,
+            icon: reportIcon || <Globe className="w-3.5 h-3.5" />,
           },
         ]
       : []),
@@ -693,8 +676,7 @@ const LeadActivityModal: React.FC<LeadActivityModalProps> = ({
                         const styles =
                           STATUS_STYLES[opt] || STATUS_STYLES["Not Interested"];
                         const isSelected = status === opt;
-                        const isTargetSchedulable =
-                          opt === "Re-contacted" || opt === "Need Follow Up";
+                        const isTargetSchedulable = isSchedulableStatus(opt);
                         return (
                           <button
                             key={opt}
@@ -724,7 +706,7 @@ const LeadActivityModal: React.FC<LeadActivityModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Highlighted Schedule Section (for Re-contacted and Need Follow Up) */}
+                  {/* Highlighted Schedule Section (for Need Follow Up) */}
                   {showSchedulePicker && (
                     <div className={`p-4 rounded-2xl transition-all ${scheduleTheme.containerCls}`}>
                       {/* Header */}
