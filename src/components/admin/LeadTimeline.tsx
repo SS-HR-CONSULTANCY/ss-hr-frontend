@@ -13,6 +13,7 @@ const STATUS_DOT: Record<string, string> = {
   "Re-contacted": "bg-cyan-100 text-cyan-700 border-cyan-300",
   Recontacted: "bg-cyan-100 text-cyan-700 border-cyan-300",
   "Need Follow Up": "bg-orange-100 text-orange-700 border-orange-300",
+  Hold: "bg-sky-100 text-sky-700 border-sky-300",
   "Not Interested": "bg-gray-100 text-gray-700 border-gray-300",
   "Processing Application": "bg-purple-100 text-purple-700 border-purple-300",
   "Rejected Application": "bg-red-100 text-red-700 border-red-300",

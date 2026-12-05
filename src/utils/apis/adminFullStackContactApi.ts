@@ -34,7 +34,7 @@ export interface IFullStackContact {
   projectDescription?: string;
   website?: string;
   websiteAudit?: IWebsiteAudit;
-  status: 'Pending' | 'Need Follow Up' | 'In Discussion' | 'Quotation Sent' | 'Converted' | 'Completed' | 'Lost';
+  status: 'Pending' | 'Need Follow Up' | 'In Discussion' | 'Hold' | 'Quotation Sent' | 'Converted' | 'Completed' | 'Lost';
   comment?: string;
   scheduledDate?: string;
   scheduledAt?: string;
