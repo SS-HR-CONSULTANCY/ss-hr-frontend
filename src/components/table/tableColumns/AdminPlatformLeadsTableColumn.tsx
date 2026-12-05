@@ -86,6 +86,10 @@ export const STATUS_STYLES: Record<string, { pill: string; dot: string }> = {
     pill: "bg-orange-100 text-orange-800 border-orange-300",
     dot: "bg-orange-400",
   },
+  Hold: {
+    pill: "bg-sky-100 text-sky-800 border-sky-300",
+    dot: "bg-sky-400",
+  },
   "Not Interested": {
     pill: "bg-gray-100 text-gray-700 border-gray-300",
     dot: "bg-gray-400",
@@ -110,6 +114,7 @@ export const STATUS_TEXT_COLORS: Record<string, string> = {
   "Re-contacted": "text-cyan-700 dark:text-cyan-400",
   Recontacted: "text-cyan-700 dark:text-cyan-400",
   "Need Follow Up": "text-orange-700 dark:text-orange-400",
+  Hold: "text-sky-700 dark:text-sky-400",
   "Not Interested": "text-gray-600 dark:text-gray-400",
   "Processing Application": "text-purple-700 dark:text-purple-400",
   "Rejected Application": "text-red-700 dark:text-red-400",

@@ -22,6 +22,7 @@ import { IconBrandWhatsapp } from "@tabler/icons-react";
 const PLATFORM_LEAD_STATUS_OPTIONS = [
   { label: "Pending", value: "Pending" },
   { label: "Need Follow Up", value: "Need Follow Up" },
+  { label: "Hold", value: "Hold" },
   { label: "Processing Application", value: "Processing Application" },
   { label: "Completed", value: "Completed" },
   { label: "Not Interested", value: "Not Interested" },
@@ -282,6 +283,7 @@ const AdminPlatformLeads: React.FC = () => {
                     >
                       <option value="Pending">Pending</option>
                       <option value="Need Follow Up">Need Follow Up</option>
+                      <option value="Hold">Hold</option>
                       <option value="Interested">Interested</option>
                       <option value="Converted">Converted</option>
                       <option value="Not Interested">Not Interested</option>

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { Bell, CheckCheck, UserPlus } from "lucide-react";
+import { Bell, UserPlus } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   fetchNotifications,
@@ -22,6 +22,8 @@ const NotificationBell: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  // Notifications that were unread when the panel opened stay highlighted until it closes.
+  const [highlightIds, setHighlightIds] = useState<Set<string>>(new Set());
   // Ids already seen in this session; null until the first load (which never toasts).
   const seenIds = useRef<Set<string> | null>(null);
 
@@ -45,6 +47,21 @@ const NotificationBell: React.FC = () => {
     if (n.link) navigate(`${ADMIN_BASE}/${n.link}`);
   };
 
+  // Opening the bell counts as reading everything: the count clears straight away.
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (!next) return;
+    const unread = notifications.filter((n) => !n.read);
+    setHighlightIds(new Set(unread.map((n) => n._id)));
+    if (unread.length === 0) return;
+    queryClient.setQueryData(["notifications"], (prev: typeof data) =>
+      prev ? { unreadCount: 0, notifications: prev.notifications.map((n) => ({ ...n, read: true })) } : prev
+    );
+    markAllNotificationsRead()
+      .catch(() => undefined)
+      .finally(refresh);
+  };
+
   useEffect(() => {
     if (!data) return;
     if (seenIds.current === null) {
@@ -55,10 +72,7 @@ const NotificationBell: React.FC = () => {
     fresh.forEach((n) => {
       seenIds.current!.add(n._id);
       toast.info(
-        <div className="text-xs">
-          <p className="font-semibold">{n.title}</p>
-          {n.message && <p className="mt-0.5 text-gray-600">{n.message}</p>}
-        </div>,
+        <p className="text-xs font-semibold">{n.title}</p>,
         { onClick: () => openNotification(n), autoClose: 8000 }
       );
     });
@@ -71,11 +85,11 @@ const NotificationBell: React.FC = () => {
   }, [data]);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <button
           type="button"
-          title={unreadCount ? `${unreadCount} unread notification${unreadCount > 1 ? "s" : ""}` : "Notifications"}
+          aria-label={unreadCount ? `${unreadCount} unread notifications` : "Notifications"}
           className="relative shrink-0 p-1.5 rounded-full text-[#00b5cc] hover:bg-[#e0f7fa] hover:text-[#00838f] transition-colors cursor-pointer"
         >
           <Bell className="w-5 h-5" />
@@ -89,48 +103,35 @@ const NotificationBell: React.FC = () => {
       <PopoverContent align="start" side="bottom" className="w-80 p-0 overflow-hidden">
         <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100 dark:border-gray-800">
           <span className="text-sm font-semibold text-gray-800 dark:text-gray-100">Notifications</span>
-          {unreadCount > 0 && (
-            <button
-              type="button"
-              onClick={async () => {
-                await markAllNotificationsRead().catch(() => undefined);
-                refresh();
-              }}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700 cursor-pointer"
-            >
-              <CheckCheck className="w-3.5 h-3.5" />
-              Mark all read
-            </button>
-          )}
         </div>
         <div className="max-h-96 overflow-y-auto">
           {notifications.length === 0 ? (
             <p className="px-3 py-8 text-center text-xs text-gray-400">No notifications yet.</p>
           ) : (
-            notifications.map((n) => (
+            notifications.map((n) => {
+              const isNew = !n.read || highlightIds.has(n._id);
+              return (
               <button
                 key={n._id}
                 type="button"
                 onClick={() => openNotification(n)}
                 className={`w-full flex gap-2.5 px-3 py-2.5 text-left border-b border-gray-50 dark:border-gray-800 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-800/60 transition-colors cursor-pointer ${
-                  n.read ? "" : "bg-indigo-50/60 dark:bg-indigo-950/30"
+                  isNew ? "bg-indigo-50/60 dark:bg-indigo-950/30" : ""
                 }`}
               >
                 <span className="mt-0.5 shrink-0 w-7 h-7 rounded-full bg-indigo-100 text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-300 flex items-center justify-center">
                   <UserPlus className="w-3.5 h-3.5" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className={`block text-xs ${n.read ? "text-gray-700 dark:text-gray-300" : "font-semibold text-gray-900 dark:text-gray-100"}`}>
+                  <span className={`block text-xs leading-snug ${isNew ? "font-semibold text-gray-900 dark:text-gray-100" : "text-gray-700 dark:text-gray-300"}`}>
                     {n.title}
                   </span>
-                  {n.message && (
-                    <span className="block text-[11px] text-gray-500 mt-0.5 line-clamp-2">{n.message}</span>
-                  )}
                   <span className="block text-[10px] text-gray-400 mt-0.5">{formatTimeAgo(new Date(n.createdAt))}</span>
                 </span>
-                {!n.read && <span className="mt-1.5 shrink-0 w-2 h-2 rounded-full bg-indigo-500" />}
+                {isNew && <span className="mt-1.5 shrink-0 w-2 h-2 rounded-full bg-indigo-500" />}
               </button>
-            ))
+              );
+            })
           )}
         </div>
       </PopoverContent>

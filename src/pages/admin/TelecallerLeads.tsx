@@ -24,6 +24,7 @@ import { Search, X, RotateCcw, UserCheck, CalendarCheck, Paperclip } from "lucid
 const CONTACT_STATUS_OPTIONS = [
   "Pending",
   "Need Follow Up",
+  "Hold",
   "Not Interested",
   "Processing Application",
   "Completed",
@@ -47,6 +48,10 @@ const STATUS_BUTTON_STYLES: Record<string, { idle: string; active: string }> = {
   "Need Follow Up": {
     idle: "bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-900/50",
     active: "bg-orange-500 border-orange-500 text-white",
+  },
+  Hold: {
+    idle: "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-900/50",
+    active: "bg-sky-600 border-sky-600 text-white",
   },
   "Not Interested": {
     idle: "bg-gray-50 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700",

@@ -63,6 +63,7 @@ const FSS_STATUS_OPTIONS = [
   "Pending",
   "Need Follow Up",
   "In Discussion",
+  "Hold",
   "Completed",
   "Lost",
 ];
@@ -120,6 +121,7 @@ const STATUS_ACTIVE_CLASS: Record<string, string> = {
   Pending: "bg-yellow-500 border-yellow-500 text-white",
   "Need Follow Up": "bg-orange-500 border-orange-500 text-white",
   "In Discussion": "bg-purple-600 border-purple-600 text-white",
+  Hold: "bg-sky-600 border-sky-600 text-white",
   Completed: "bg-emerald-600 border-emerald-600 text-white",
   Lost: "bg-rose-600 border-rose-600 text-white",
 };
@@ -132,6 +134,8 @@ const getStatusBadgeClass = (status: string) => {
       return "bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300 border-orange-200 dark:border-orange-900/50";
     case "In Discussion":
       return "bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border-purple-200 dark:border-purple-900/50";
+    case "Hold":
+      return "bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300 border-sky-200 dark:border-sky-900/50";
     case "Quotation Sent":
       return "bg-cyan-50 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300 border-cyan-200 dark:border-cyan-900/50";
     case "Converted":

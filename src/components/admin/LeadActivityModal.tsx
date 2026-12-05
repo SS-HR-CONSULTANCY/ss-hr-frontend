@@ -101,6 +101,7 @@ type Tab = "update" | "history" | "details" | "report";
 const STATUS_OPTIONS = [
   "Pending",
   "Need Follow Up",
+  "Hold",
   "Not Interested",
   "Processing Application",
   "Completed",
@@ -126,6 +127,10 @@ const STATUS_STYLES: Record<string, { pill: string; dot: string }> = {
   "Need Follow Up": {
     pill: "bg-orange-100 text-orange-800 border-orange-300",
     dot: "bg-orange-400",
+  },
+  Hold: {
+    pill: "bg-sky-100 text-sky-800 border-sky-300",
+    dot: "bg-sky-400",
   },
   "Not Interested": {
     pill: "bg-gray-100 text-gray-700 border-gray-300",
