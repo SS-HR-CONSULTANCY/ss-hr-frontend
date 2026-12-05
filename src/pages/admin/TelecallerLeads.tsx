@@ -5,18 +5,21 @@ import {
   adminUpdatePlatformLead, 
   adminAssignPlatformLead,
   adminFetchSystemStaff,
+  adminUploadPlatformLeadAttachments,
+  adminDeletePlatformLeadAttachment,
   type ImportedCustomer,
   type AssignedStaff 
 } from "@/utils/apis/adminPlatformLeadsApi";
 import { AdminPlatformLeadsTableColumns } from "@/components/table/tableColumns/AdminPlatformLeadsTableColumn";
 import LeadActivityModal from "@/components/admin/LeadActivityModal";
 import NewFilterButton from "@/components/common/NewFilterButton";
+import ContactAttachmentsPanel from "@/components/admin/ContactAttachmentsPanel";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { useSelector } from "react-redux";
 import type { RootState } from "@/store/store";
 
-import { Search, X, RotateCcw, UserCheck, CalendarCheck } from "lucide-react";
+import { Search, X, RotateCcw, UserCheck, CalendarCheck, Paperclip } from "lucide-react";
 
 const CONTACT_STATUS_OPTIONS = [
   "Pending",
@@ -385,6 +388,21 @@ const TelecallerLeads: React.FC = () => {
         isAdmin={isAdmin}
         staffList={staffList}
         currentUserName={user?.fullName || user?.username || ""}
+        reportLabel={`Attachments${selectedCustomer?.attachments?.length ? ` (${selectedCustomer.attachments.length})` : ""}`}
+        reportIcon={<Paperclip className="w-3.5 h-3.5" />}
+        renderReport={() =>
+          selectedCustomer ? (
+            <ContactAttachmentsPanel
+              contact={selectedCustomer}
+              uploadFiles={adminUploadPlatformLeadAttachments}
+              deleteAttachment={adminDeletePlatformLeadAttachment}
+              onChange={(updated) => {
+                setSelectedCustomer(updated);
+                queryClient.invalidateQueries({ queryKey: ["admin-telecaller-leads"] });
+              }}
+            />
+          ) : null
+        }
       />
     </div>
   );

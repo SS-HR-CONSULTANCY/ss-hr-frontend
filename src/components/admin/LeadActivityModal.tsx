@@ -450,7 +450,7 @@ const LeadActivityModal: React.FC<LeadActivityModalProps> = ({
       setPreviousComment(original);
       setComment(summary);
     } catch (err: any) {
-      toast.error(err.message || "Failed to summarize with AI.");
+      toast.error(err.message || "Failed to correct with AI.");
     } finally {
       setIsSummarizing(false);
     }
@@ -867,17 +867,17 @@ const LeadActivityModal: React.FC<LeadActivityModalProps> = ({
                         onClick={handleSummarize}
                         disabled={isSummarizing || !comment.trim()}
                         className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-gradient-to-r from-violet-600 to-purple-600 text-white hover:from-violet-700 hover:to-purple-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all active:scale-95 cursor-pointer"
-                        title="Paste a WhatsApp conversation and let AI summarize it"
+                        title="Let AI correct the grammar and formatting of your note"
                       >
                         {isSummarizing ? (
                           <>
                             <Loader2 className="w-3 h-3 animate-spin" />
-                            Summarizing...
+                            Formatting...
                           </>
                         ) : (
                           <>
                             <Sparkles className="w-3 h-3 text-amber-300" />
-                            AI Summarize
+                            Format Text
                           </>
                         )}
                       </button>
@@ -885,13 +885,13 @@ const LeadActivityModal: React.FC<LeadActivityModalProps> = ({
                     <textarea
                       value={comment}
                       onChange={(e) => setComment(e.target.value)}
-                      placeholder="Add follow-up notes, paste a WhatsApp conversation to summarize, or record any activity..."
+                      placeholder="Add follow-up notes or record any activity..."
                       className="w-full flex-1 min-h-[180px] p-3 text-sm rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-500 transition-all resize-none placeholder:text-gray-400 leading-relaxed"
                     />
                     {previousComment && previousComment !== comment && (
                       <div className="flex items-center justify-between mt-1.5 shrink-0">
                         <span className="text-[11px] text-gray-400">
-                          Summarized with AI
+                          Formatted with AI
                         </span>
                         <button
                           type="button"

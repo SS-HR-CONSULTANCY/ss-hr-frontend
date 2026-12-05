@@ -92,7 +92,7 @@ const AdminPlatformLeads: React.FC = () => {
       setComment(summary);
     } catch (err: any) {
       console.error("AI summarize error:", err);
-      toast.error(err.message || "Failed to summarize conversation with AI.");
+      toast.error(err.message || "Failed to correct with AI.");
     } finally {
       setIsSummarizing(false);
     }
@@ -298,17 +298,17 @@ const AdminPlatformLeads: React.FC = () => {
                         onClick={handleSummarizeComment}
                         disabled={isSummarizing || !comment?.trim()}
                         className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg bg-gradient-to-r from-violet-600 via-indigo-600 to-purple-600 text-white shadow-xs hover:from-violet-700 hover:to-purple-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 transition-all cursor-pointer"
-                        title="Paste full conversation in the comment box, then click to summarize with AI"
+                        title="Let AI correct the grammar and formatting of your note"
                       >
                         {isSummarizing ? (
                           <>
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            <span>Summarizing...</span>
+                            <span>Formatting...</span>
                           </>
                         ) : (
                           <>
                             <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                            <span>AI Summarize</span>
+                            <span>Format Text</span>
                           </>
                         )}
                       </button>
@@ -317,13 +317,13 @@ const AdminPlatformLeads: React.FC = () => {
                       <textarea 
                         value={comment}
                         onChange={(e) => setComment(e.target.value)}
-                        placeholder="Enter follow up notes, or paste full WhatsApp / call conversation to summarize..."
+                        placeholder="Enter follow up notes..."
                         className="w-full rounded-lg border-gray-300 border p-2.5 text-sm focus:ring-2 focus:ring-violet-500/30 focus:border-violet-500 dark:bg-gray-800 dark:border-gray-700 min-h-[90px] transition-all"
                       />
                     </div>
                     {previousComment && previousComment !== comment && (
                       <div className="flex items-center justify-between mt-1 text-xs">
-                        <span className="text-gray-400 dark:text-gray-500 text-[11px]">Summarized with AI</span>
+                        <span className="text-gray-400 dark:text-gray-500 text-[11px]">Formatted with AI</span>
                         <button
                           type="button"
                           onClick={() => {

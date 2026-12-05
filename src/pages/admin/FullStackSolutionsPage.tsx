@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSelector } from "react-redux";
+import { useSearchParams } from "react-router-dom";
 import type { RootState } from "@/store/store";
 import { toast } from "react-toastify";
 import {
@@ -22,6 +23,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Paperclip,
+  UserPlus,
 } from "lucide-react";
 
 import {
@@ -29,8 +31,11 @@ import {
   adminCreateFSSContact,
   adminCheckFSSDuplicateName,
   adminTelecallFSSContact,
+  adminUploadFSSAttachments,
+  adminDeleteFSSAttachment,
   adminUpdateFSSContact,
   adminAssignFSSContact,
+  adminFetchFSSContact,
   adminDeleteFSSContact,
   adminSummarizeFSSLeadComment,
   type IFullStackContact,
@@ -38,7 +43,7 @@ import {
 import StaffMultiSelect from "@/components/admin/StaffMultiSelect";
 import { adminFetchSystemStaff, type AssignedStaff } from "@/utils/apis/adminPlatformLeadsApi";
 import LeadActivityModal from "@/components/admin/LeadActivityModal";
-import FSSAttachmentsPanel from "@/components/admin/FSSAttachmentsPanel";
+import ContactAttachmentsPanel from "@/components/admin/ContactAttachmentsPanel";
 import type { ImportedCustomer, ImportedCustomerActivity } from "@/utils/apis/adminPlatformLeadsApi";
 import {
   Dialog,
@@ -51,6 +56,7 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { isMissedFollowUp, getTodayString } from "@/utils/helpers/followUp";
 import NewStatusTag from "@/components/common/NewStatusTag";
 import NewFilterButton from "@/components/common/NewFilterButton";
+import AssignLeadDialog from "@/components/admin/AssignLeadDialog";
 
 const FSS_TODAY_FILTER_KEY = "fss.todayFilter";
 
@@ -248,7 +254,10 @@ const FullStackSolutionsPage: React.FC = () => {
       user?.email?.toLowerCase().includes("tony") ||
       (user as any)?.username?.toLowerCase().includes("tony") ||
       user?.email === "admin@gmail.com");
+  const isStaff = user?.role === "staff";
   const queryClient = useQueryClient();
+  // Lead a staff member is handing over to a colleague
+  const [assignTarget, setAssignTarget] = useState<IFullStackContact | null>(null);
 
   // Filters & Search
   const [page, setPage] = useState<number>(1);
@@ -439,13 +448,14 @@ const FullStackSolutionsPage: React.FC = () => {
   });
 
   const assignMutation = useMutation({
-    mutationFn: ({ id, staffIds }: { id: string; staffIds: string[] }) =>
+    mutationFn: ({ id, staffIds }: { id: string; staffIds: string[]; toName?: string }) =>
       adminAssignFSSContact(id, staffIds),
-    onSuccess: (updated) => {
+    onSuccess: (updated, vars) => {
       queryClient.invalidateQueries({ queryKey: ["fss-contacts"] });
       queryClient.invalidateQueries({ queryKey: ["adminFSSPendingTodayCount"] });
       setSelectedContact((prev) => (prev && prev._id === updated._id ? updated : prev));
-      toast.success("Staff assigned successfully");
+      setAssignTarget(null);
+      toast.success(vars.toName ? `${vars.toName} added to this lead` : "Staff assigned successfully");
     },
     onError: (err: any) => {
       toast.error(err?.response?.data?.message || "Failed to assign staff");
@@ -493,6 +503,31 @@ const FullStackSolutionsPage: React.FC = () => {
     setIsDrawerOpen(true);
   };
 
+  // Notifications link here with ?open=<contactId>: open that lead's popup, then drop the param.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const openId = searchParams.get("open");
+  useEffect(() => {
+    if (!openId) return;
+    let cancelled = false;
+    adminFetchFSSContact(openId)
+      .then((contact) => {
+        if (!cancelled) handleOpenDrawer(contact);
+      })
+      .catch((err: any) => {
+        if (!cancelled) toast.error(err?.response?.data?.message || "Could not open this lead");
+      })
+      .finally(() => {
+        if (cancelled) return;
+        const next = new URLSearchParams(searchParams);
+        next.delete("open");
+        setSearchParams(next, { replace: true });
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openId]);
+
   const handleAddSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.companyName.trim() || !formData.phone.trim()) {
@@ -514,8 +549,10 @@ const FullStackSolutionsPage: React.FC = () => {
   const renderAttachments = () => {
     if (!selectedContact) return null;
     return (
-      <FSSAttachmentsPanel
+      <ContactAttachmentsPanel
         contact={selectedContact}
+        uploadFiles={adminUploadFSSAttachments}
+        deleteAttachment={adminDeleteFSSAttachment}
         onChange={(updated) => {
           setSelectedContact(updated);
           queryClient.invalidateQueries({ queryKey: ["fss-contacts"] });
@@ -824,7 +861,7 @@ const FullStackSolutionsPage: React.FC = () => {
                 <th className="px-4 py-3 text-left">Phone & Email</th>
                 <th className="px-4 py-3 text-left">Status</th>
                 <th className="px-4 py-3 text-left">Scheduled Date</th>
-                <th className="px-4 py-3 text-left">Assigned Staff</th>
+                <th className="px-4 py-3 text-left">{isStaff ? "Colleague" : "Assigned Staff"}</th>
                 <th className="px-4 py-3 text-left">Comments</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
@@ -932,13 +969,29 @@ const FullStackSolutionsPage: React.FC = () => {
                         <ScheduledDateCell date={contact.scheduledDate} missed={missed} />
                       </td>
 
-                      {/* Assigned Staff (admins and staff can both edit) */}
+                      {/* Admins pick assignees here; staff get an Assign button to hand the lead to a colleague */}
                       <td className="px-4 py-1.5">
-                        <StaffMultiSelect
-                          staff={staffList}
-                          value={(contact.assignedTo || []).map((s) => s._id)}
-                          onChange={(staffIds) => assignMutation.mutate({ id: contact._id, staffIds })}
-                        />
+                        {isStaff ? (
+                          <button
+                            type="button"
+                            onClick={() => setAssignTarget(contact)}
+                            title={
+                              contact.assignedTo?.length
+                                ? `Assigned to: ${contact.assignedTo.map((s) => s.fullName || s.username).join(", ")}`
+                                : "Assign this lead to a colleague"
+                            }
+                            className="inline-flex items-center whitespace-nowrap gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer"
+                          >
+                            <UserPlus className="w-3.5 h-3.5" />
+                            Assign Colleague
+                          </button>
+                        ) : (
+                          <StaffMultiSelect
+                            staff={staffList}
+                            value={(contact.assignedTo || []).map((s) => s._id)}
+                            onChange={(staffIds) => assignMutation.mutate({ id: contact._id, staffIds })}
+                          />
+                        )}
                       </td>
 
                       {/* Comments */}
@@ -1267,15 +1320,18 @@ const FullStackSolutionsPage: React.FC = () => {
         reportLabel={`Attachments${selectedContact?.attachments?.length ? ` (${selectedContact.attachments.length})` : ""}`}
         reportIcon={<Paperclip className="w-3.5 h-3.5" />}
         renderReport={renderAttachments}
-        onSummarizeComment={(content, cust, currentStatus, schedDate) =>
-          adminSummarizeFSSLeadComment(
-            content,
-            selectedContact?.companyName || selectedContact?.name,
-            selectedContact?.website,
-            currentStatus || cust?.status || selectedContact?.status,
-            schedDate || selectedContact?.scheduledDate
-          )
-        }
+        onSummarizeComment={(content) => adminSummarizeFSSLeadComment(content)}
+      />
+
+      <AssignLeadDialog
+        open={!!assignTarget}
+        onOpenChange={(v) => !v && setAssignTarget(null)}
+        leadName={assignTarget?.companyName || assignTarget?.name || ""}
+        assignedIds={(assignTarget?.assignedTo || []).map((s) => s._id)}
+        staff={staffList}
+        currentUserId={user?._id}
+        submitting={assignMutation.isPending}
+        onSubmit={(staffIds, toName) => assignTarget && assignMutation.mutate({ id: assignTarget._id, staffIds, toName })}
       />    </div>
   );
 };
