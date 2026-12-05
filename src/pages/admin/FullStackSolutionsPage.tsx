@@ -53,9 +53,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
-import { isMissedFollowUp, getTodayString } from "@/utils/helpers/followUp";
+import { isMissedFollowUp, getTodayString, formatTimeAgo } from "@/utils/helpers/followUp";
 import NewStatusTag from "@/components/common/NewStatusTag";
-import NewFilterButton from "@/components/common/NewFilterButton";
 import AssignLeadDialog from "@/components/admin/AssignLeadDialog";
 
 const FSS_TODAY_FILTER_KEY = "fss.todayFilter";
@@ -244,6 +243,25 @@ const FSSCommentCell: React.FC<FSSCommentCellProps> = ({ comment }) => {
   );
 };
 
+/**
+ * Who handed this lead to me: the latest assignment that added `myId` (it was not in the
+ * previous list) made by someone other than me. Null when I was not added by a colleague.
+ */
+const getAssignedToMeBy = (
+  contact: IFullStackContact,
+  myId?: string,
+  myNames: (string | undefined)[] = []
+): { by: string; at: string } | null => {
+  if (!myId) return null;
+  const ids = (v?: string) => (v || "").split(",").map((x) => x.trim());
+  const logs = (contact.activityLog || [])
+    .filter((a) => a.type === "assignment")
+    .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+  const added = logs.find((a) => ids(a.to).includes(myId) && !ids(a.from).includes(myId));
+  if (!added?.by || myNames.includes(added.by)) return null;
+  return { by: added.by, at: String(added.at) };
+};
+
 const FullStackSolutionsPage: React.FC = () => {
   const { user } = useSelector((state: RootState) => state.auth);
   const isTony =
@@ -268,8 +286,6 @@ const FullStackSolutionsPage: React.FC = () => {
   const [debouncedSearch, setDebouncedSearch] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [assignedStaffFilter, setAssignedStaffFilter] = useState<string>("all");
-  // "New" filter: contacts that moved into their current status in the last 24 hours
-  const [newOnly, setNewOnly] = useState<boolean>(false);
   // "Today" filter is persisted so it survives a refresh until cleared.
   const [scheduledDateFilter, setScheduledDateFilter] = useState<string>(() => {
     try {
@@ -338,7 +354,6 @@ const FullStackSolutionsPage: React.FC = () => {
       statusFilter,
       assignedStaffFilter,
       scheduledDateFilter,
-      newOnly,
     ],
     queryFn: () =>
       adminFetchAllFSSContacts({
@@ -348,7 +363,6 @@ const FullStackSolutionsPage: React.FC = () => {
         status: statusFilter,
         assignedTo: assignedStaffFilter,
         scheduledDate: scheduledDateFilter,
-        newOnly,
       }),
   });
 
@@ -357,15 +371,14 @@ const FullStackSolutionsPage: React.FC = () => {
   const totalCount = contactsResponse?.total || 0;
 
   // Keep the last known status counts so the filter-button badges don't flash to 0 while refetching
-  const [statusCounts, setStatusCounts] = useState<{ all: number; newCount: number; byStatus: Record<string, number> }>({
+  const [statusCounts, setStatusCounts] = useState<{ all: number; byStatus: Record<string, number> }>({
     all: 0,
-    newCount: 0,
     byStatus: {},
   });
   useEffect(() => {
     const stats = contactsResponse?.stats;
     if (!stats) return;
-    setStatusCounts({ all: stats.total || 0, newCount: stats.newCount || 0, byStatus: stats.statusCounts || {} });
+    setStatusCounts({ all: stats.total || 0, byStatus: stats.statusCounts || {} });
   }, [contactsResponse]);
 
   // Live duplicate check for the client name typed in the Add form (debounced)
@@ -573,7 +586,6 @@ const FullStackSolutionsPage: React.FC = () => {
     setStatusFilter("all");
     setAssignedStaffFilter("all");
     setScheduledDateFilter("any");
-    setNewOnly(false);
     setPage(1);
   };
 
@@ -768,16 +780,6 @@ const FullStackSolutionsPage: React.FC = () => {
           {isTodayFilter && <X className="w-3 h-3" />}
         </button>
 
-        {/* New quick filter: moved into their current status in the last 24 hours */}
-        <NewFilterButton
-          active={newOnly}
-          count={statusCounts.newCount}
-          onToggle={() => {
-            setNewOnly((v) => !v);
-            setPage(1);
-          }}
-          className="py-1.5"
-        />
 
         {/* Filters */}
         <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
@@ -818,7 +820,7 @@ const FullStackSolutionsPage: React.FC = () => {
           })}
 
           {/* Reset Filters */}
-          {(searchTerm || statusFilter !== "all" || assignedStaffFilter !== "all" || scheduledDateFilter !== "any" || newOnly) && (
+          {(searchTerm || statusFilter !== "all" || assignedStaffFilter !== "all" || scheduledDateFilter !== "any") && (
             <button
               onClick={resetAllFilters}
               title="Reset all filters"
@@ -972,19 +974,42 @@ const FullStackSolutionsPage: React.FC = () => {
                       {/* Admins pick assignees here; staff get an Assign button to hand the lead to a colleague */}
                       <td className="px-4 py-1.5">
                         {isStaff ? (
-                          <button
-                            type="button"
-                            onClick={() => setAssignTarget(contact)}
-                            title={
-                              contact.assignedTo?.length
-                                ? `Assigned to: ${contact.assignedTo.map((s) => s.fullName || s.username).join(", ")}`
-                                : "Assign this lead to a colleague"
-                            }
-                            className="inline-flex items-center whitespace-nowrap gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer"
-                          >
-                            <UserPlus className="w-3.5 h-3.5" />
-                            Assign Colleague
-                          </button>
+                          (() => {
+                            // Leads a colleague handed to me get an amber button with their initial
+                            const fromColleague = getAssignedToMeBy(contact, user?._id, [
+                              user?.fullName,
+                              (user as any)?.username,
+                            ]);
+                            const assignees = contact.assignedTo?.length
+                              ? `Assigned to: ${contact.assignedTo.map((s) => s.fullName || s.username).join(", ")}`
+                              : "Assign this lead to a colleague";
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => setAssignTarget(contact)}
+                                title={
+                                  fromColleague
+                                    ? `${fromColleague.by} assigned this lead to you ${formatTimeAgo(new Date(fromColleague.at))}
+${assignees}`
+                                    : assignees
+                                }
+                                className={`inline-flex items-center whitespace-nowrap gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                                  fromColleague
+                                    ? "bg-amber-50 text-amber-800 hover:bg-amber-100 border-amber-300 ring-1 ring-amber-400/40 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800 dark:hover:bg-amber-900/50"
+                                    : "bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800 dark:hover:bg-indigo-900/60"
+                                }`}
+                              >
+                                {fromColleague ? (
+                                  <span className="w-4 h-4 -ml-0.5 shrink-0 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center uppercase">
+                                    {fromColleague.by.charAt(0)}
+                                  </span>
+                                ) : (
+                                  <UserPlus className="w-3.5 h-3.5" />
+                                )}
+                                {fromColleague ? `From ${fromColleague.by.split(" ")[0]}` : "Assign Colleague"}
+                              </button>
+                            );
+                          })()
                         ) : (
                           <StaffMultiSelect
                             staff={staffList}

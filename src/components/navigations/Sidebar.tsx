@@ -228,15 +228,6 @@ const Sidebar: React.FC<SidebarProps> = ({ routes }) => {
               {user?.fullName || user?.email || "Dashboard"}
             </span>
             <span className="shrink-0 flex items-center gap-1">
-              {showPresence && todaySessionMs !== null && (
-                <span
-                  className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold tabular-nums bg-[#e0f7fa] text-[#00838f] border border-[#b2ebf2] dark:bg-cyan-950/50 dark:text-cyan-300 dark:border-cyan-800"
-                  title="Total logged-in time today"
-                >
-                  <Clock className="w-3.5 h-3.5" />
-                  {formatDuration(todaySessionMs)}
-                </span>
-              )}
               {showPresence && <NotificationBell />}
             </span>
           </li>
@@ -338,23 +329,28 @@ const Sidebar: React.FC<SidebarProps> = ({ routes }) => {
           className="flex-1 min-w-0"
         />
 
-        {showPresence && (
+        {showPresence && todaySessionMs !== null && (
           <li className="list-none shrink-0">
             <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${
-                isPresenceOnline
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800"
-                  : "bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700"
-              }`}
-              title={isPresenceOnline ? "You are online" : "Connecting... / offline"}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold tabular-nums bg-[#e0f7fa] text-[#00838f] border border-[#b2ebf2] dark:bg-cyan-950/50 dark:text-cyan-300 dark:border-cyan-800"
+              title="Total logged-in time today"
             >
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  isPresenceOnline ? "bg-emerald-500 animate-pulse" : "bg-gray-400"
-                }`}
-              />
-              {isPresenceOnline ? "Online" : "Offline"}
+              <Clock className="w-3.5 h-3.5" />
+              {formatDuration(todaySessionMs)}
             </span>
+          </li>
+        )}
+
+        {showPresence && (
+          <li className="list-none shrink-0 flex items-center px-1">
+            <span
+              role="status"
+              aria-label={isPresenceOnline ? "Online" : "Offline"}
+              title={isPresenceOnline ? "You are online" : "Connecting... / offline"}
+              className={`block w-2.5 h-2.5 rounded-full ${
+                isPresenceOnline ? "bg-emerald-500 animate-pulse ring-4 ring-emerald-500/20" : "bg-gray-400"
+              }`}
+            />
           </li>
         )}
       </ul>
