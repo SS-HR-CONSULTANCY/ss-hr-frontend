@@ -10,6 +10,7 @@ import {
 } from "@/utils/apis/adminPlatformLeadsApi";
 import { AdminPlatformLeadsTableColumns } from "@/components/table/tableColumns/AdminPlatformLeadsTableColumn";
 import LeadActivityModal from "@/components/admin/LeadActivityModal";
+import NewFilterButton from "@/components/common/NewFilterButton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { useSelector } from "react-redux";
@@ -19,19 +20,15 @@ import { Search, X, RotateCcw, UserCheck, CalendarCheck } from "lucide-react";
 
 const CONTACT_STATUS_OPTIONS = [
   "Pending",
-  "Contacted",
-  "Re-contacted",
   "Need Follow Up",
   "Not Interested",
   "Processing Application",
-  "Rejected Application",
   "Completed",
 ];
 
 // Shorter display labels for the status filter buttons (filter values stay unchanged).
 const STATUS_BUTTON_LABELS: Record<string, string> = {
   "Processing Application": "Processing",
-  "Rejected Application": "Rejected",
 };
 
 // Written out in full so Tailwind can detect every class.
@@ -44,14 +41,6 @@ const STATUS_BUTTON_STYLES: Record<string, { idle: string; active: string }> = {
     idle: "bg-yellow-50 text-yellow-700 border-yellow-200 dark:bg-yellow-950/40 dark:text-yellow-300 dark:border-yellow-900/50",
     active: "bg-yellow-500 border-yellow-500 text-white",
   },
-  Contacted: {
-    idle: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900/50",
-    active: "bg-blue-600 border-blue-600 text-white",
-  },
-  "Re-contacted": {
-    idle: "bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/40 dark:text-cyan-300 dark:border-cyan-900/50",
-    active: "bg-cyan-600 border-cyan-600 text-white",
-  },
   "Need Follow Up": {
     idle: "bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-900/50",
     active: "bg-orange-500 border-orange-500 text-white",
@@ -63,10 +52,6 @@ const STATUS_BUTTON_STYLES: Record<string, { idle: string; active: string }> = {
   "Processing Application": {
     idle: "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-900/50",
     active: "bg-purple-600 border-purple-600 text-white",
-  },
-  "Rejected Application": {
-    idle: "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900/50",
-    active: "bg-rose-600 border-rose-600 text-white",
   },
   Completed: {
     idle: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/50",
@@ -88,7 +73,9 @@ const TelecallerLeads: React.FC = () => {
 
   const [selectedCustomer, setSelectedCustomer] = useState<ImportedCustomer | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [stats, setStats] = useState({ total: 0, pending: 0, contacted: 0, needFollowUp: 0, myCallsToday: 0 });
+  const [stats, setStats] = useState({ total: 0, pending: 0, contacted: 0, needFollowUp: 0, myCallsToday: 0, newCount: 0 });
+  // "New" filter: contacts that moved into their current status in the last 24 hours
+  const [newOnly, setNewOnly] = useState<boolean>(false);
   const [statusCounts, setStatusCounts] = useState<Record<string, number>>({});
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [stateFilter, setStateFilter] = useState<string>("all");
@@ -213,6 +200,7 @@ const TelecallerLeads: React.FC = () => {
         state: stateFilter === "all" ? undefined : stateFilter,
         assignedTo: isTony && assignedStaffFilter !== "all" ? assignedStaffFilter : undefined,
         today: new Date().toISOString().split('T')[0],
+        newOnly,
         sortBy: params?.pagination?.sortBy || 'scheduledDate',
         sortOrder: params?.pagination?.sortOrder || 'asc'
       }
@@ -262,6 +250,14 @@ const TelecallerLeads: React.FC = () => {
               Today
               {dateFilter === "today" && <X className="w-3.5 h-3.5" />}
             </button>
+
+            {/* New quick filter: moved into their current status in the last 24 hours */}
+            <NewFilterButton
+              active={newOnly}
+              count={stats.newCount}
+              onToggle={() => setNewOnly((v) => !v)}
+              className="py-2"
+            />
 
             {/* Status filter buttons */}
             <div className="flex flex-nowrap items-center gap-1.5 flex-1 min-w-0">
@@ -315,13 +311,14 @@ const TelecallerLeads: React.FC = () => {
           )}
 
           {/* Reset Filters */}
-          {(statusFilter !== "all" || stateFilter !== "all" || dateFilter !== "any" || assignedStaffFilter !== "all" || searchTerm.trim()) && (
+          {(statusFilter !== "all" || stateFilter !== "all" || dateFilter !== "any" || assignedStaffFilter !== "all" || newOnly || searchTerm.trim()) && (
             <button
               onClick={() => {
                 setStatusFilter("all");
                 setStateFilter("all");
                 setDateFilter("any");
                 setAssignedStaffFilter("all");
+                setNewOnly(false);
                 setSearchTerm("");
               }}
               className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg transition-colors cursor-pointer"
@@ -335,8 +332,8 @@ const TelecallerLeads: React.FC = () => {
       </div>
 
       <CommonTable<ImportedCustomer>
-        key={`${statusFilter}-${stateFilter}-${dateFilter}-${assignedStaffFilter}-${debouncedSearch}`}
-        id={`${statusFilter}-${stateFilter}-${dateFilter}-${assignedStaffFilter}-${debouncedSearch}`}
+        key={`${statusFilter}-${stateFilter}-${dateFilter}-${assignedStaffFilter}-${newOnly}-${debouncedSearch}`}
+        id={`${statusFilter}-${stateFilter}-${dateFilter}-${assignedStaffFilter}-${newOnly}-${debouncedSearch}`}
         fetchApiFunction={fetchAllScheduledLeads}
         queryKey="admin-telecaller-leads"
         column={columns}
@@ -354,12 +351,14 @@ const TelecallerLeads: React.FC = () => {
               const newContacted = data.stats.contacted || 0;
               const newNeedFollowUp = data.stats.needFollowUp || 0;
               const newMyCallsToday = data.stats.myCallsToday || 0;
+              const newNewCount = data.stats.newCount || 0;
               if (
                 prev.total === newTotal &&
                 prev.pending === newPending &&
                 prev.contacted === newContacted &&
                 prev.needFollowUp === newNeedFollowUp &&
-                prev.myCallsToday === newMyCallsToday
+                prev.myCallsToday === newMyCallsToday &&
+                prev.newCount === newNewCount
               ) {
                 return prev;
               }
@@ -369,6 +368,7 @@ const TelecallerLeads: React.FC = () => {
                 contacted: newContacted,
                 needFollowUp: newNeedFollowUp,
                 myCallsToday: newMyCallsToday,
+                newCount: newNewCount,
               };
             });
           }

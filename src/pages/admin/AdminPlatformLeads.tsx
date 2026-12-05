@@ -22,12 +22,9 @@ import { IconBrandWhatsapp } from "@tabler/icons-react";
 const PLATFORM_LEAD_STATUS_OPTIONS = [
   { label: "Pending", value: "Pending" },
   { label: "Need Follow Up", value: "Need Follow Up" },
-  { label: "Contacted", value: "Contacted" },
-  { label: "Re-contacted", value: "Re-contacted" },
   { label: "Processing Application", value: "Processing Application" },
   { label: "Completed", value: "Completed" },
   { label: "Not Interested", value: "Not Interested" },
-  { label: "Rejected Application", value: "Rejected Application" },
 ];
 
 const AdminPlatformLeads: React.FC = () => {
@@ -284,7 +281,7 @@ const AdminPlatformLeads: React.FC = () => {
                       className="w-full rounded-lg border-gray-300 border p-2 text-sm focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-800 dark:border-gray-700"
                     >
                       <option value="Pending">Pending</option>
-                      <option value="Contacted">Contacted</option>
+                      <option value="Need Follow Up">Need Follow Up</option>
                       <option value="Interested">Interested</option>
                       <option value="Converted">Converted</option>
                       <option value="Not Interested">Not Interested</option>

@@ -8,6 +8,7 @@ import {
   type AssignedStaff 
 } from "@/utils/apis/adminPlatformLeadsApi";
 import { isMissedFollowUp, getTodayString, FOLLOW_UP_WARNING_MESSAGE, isNewPlatformLead } from "@/utils/helpers/followUp";
+import NewStatusTag from "@/components/common/NewStatusTag";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 
 export interface AdminPlatformLeadsColumnsOptions {
@@ -385,8 +386,9 @@ export const AdminPlatformLeadsTableColumns = (
       const textCls = STATUS_TEXT_COLORS[status] || "text-gray-700 dark:text-gray-300";
 
       return (
-        <div className="flex items-center justify-center text-xs font-semibold select-none">
+        <div className="flex items-center justify-center gap-1.5 text-xs font-semibold select-none">
           <span className={textCls}>{status}</span>
+          <NewStatusTag lead={row.original} />
         </div>
       );
     },
