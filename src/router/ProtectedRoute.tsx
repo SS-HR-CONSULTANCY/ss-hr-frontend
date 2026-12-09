@@ -45,7 +45,10 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
       // Every staff account always gets its own dashboard (no per-route permission needed)
       const isOwnStaffDashboard = user.role === "staff" && routePath === "staff-dashboard";
 
-      isAllowed = isSuperAdmin || isOwnStaffDashboard || !!hasPermission;
+      // Every admin/staff account has its own personal to-do list and notes
+      const isOwnTodoList = routePath === "todo-list" || routePath === "notes";
+
+      isAllowed = isSuperAdmin || isOwnStaffDashboard || isOwnTodoList || !!hasPermission;
     }
   }
 

@@ -49,6 +49,8 @@ const DailyDutiesPage = lazy(() => import("@/pages/admin/DailyDutiesPage"));
 const StaffDashboardPage = lazy(() => import("@/pages/admin/StaffDashboardPage"));
 const FullStackSolutionsPage = lazy(() => import("@/pages/admin/FullStackSolutionsPage"));
 const ShareMyAppsPage = lazy(() => import("@/pages/admin/ShareMyAppsPage"));
+const TodoListPage = lazy(() => import("@/pages/admin/TodoListPage"));
+const NotesPage = lazy(() => import("@/pages/admin/NotesPage"));
 const AdminSettings = lazy(() => import("@/pages/admin/AdminSettings"));
 const UpdatePasswordPage = lazy(
   () => import("@/pages/auth/UpdatePasswordPage"),
@@ -381,6 +383,22 @@ const appRouter = createBrowserRouter([
         element: (
           <ProtectedRoute requiredRole={["admin", "staff"]}>
             <StaffDashboardPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "todo-list",
+        element: (
+          <ProtectedRoute requiredRole={["admin", "staff"]}>
+            <TodoListPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "notes",
+        element: (
+          <ProtectedRoute requiredRole={["admin", "staff"]}>
+            <NotesPage />
           </ProtectedRoute>
         ),
       },
