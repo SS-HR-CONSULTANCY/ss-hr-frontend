@@ -28,6 +28,8 @@ import {
   Layers,
   Smartphone,
   ListTodo,
+  CheckSquare,
+  StickyNote,
 } from "lucide-react";
 import React from "react";
 import { SingleTab } from "./SingleTab";
@@ -195,6 +197,8 @@ const Sidebar: React.FC<SidebarProps> = ({ routes }) => {
     "daily-duties": <ListTodo className="text-teal-600" />,
     "full-stack-solutions": <Layers className="text-indigo-500" />,
     "share-my-apps": <Smartphone className="text-emerald-500" />,
+    "todo-list": <CheckSquare className="text-emerald-600" />,
+    notes: <StickyNote className="text-yellow-500" />,
   };
 
   const isTony =
@@ -245,10 +249,13 @@ const Sidebar: React.FC<SidebarProps> = ({ routes }) => {
             if (r.path === "staff-dashboard") {
               return user?.role === "staff";
             }
+            // Personal to-do list & notes are available to every admin & staff account
+            if (r.path === "todo-list" || r.path === "notes") {
+              return user?.role === "admin" || user?.role === "staff";
+            }
             // Daily Duties link is hidden from the sidebar
             if (r.path === "daily-duties") return false;
             if (isTony) return true;
-            if (user?.role === "staff" && r.path === "telecaller-leads") return true;
             if (user?.permissions?.includes("all")) return true;
             if (user?.permissions && user.permissions.length > 0) {
               return user.permissions.includes(r.path);

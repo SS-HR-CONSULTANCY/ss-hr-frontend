@@ -782,6 +782,16 @@ export const adminApplicationRoutes: Route[] = [
     roles: ["staff"],
   },
   {
+    path: "todo-list",
+    name: "To-Do List",
+    roles: ["admin", "staff"],
+  },
+  {
+    path: "notes",
+    name: "Notes",
+    roles: ["admin", "staff"],
+  },
+  {
     path: "telecaller-leads",
     name: "Contact List",
     roles: ["admin", "staff"],
