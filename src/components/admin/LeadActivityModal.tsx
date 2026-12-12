@@ -71,6 +71,8 @@ interface LeadActivityModalProps {
   showWebsite?: boolean;
   /** Override the selectable statuses (defaults to the platform lead statuses). */
   statusOptions?: string[];
+  /** Display names for statuses (stored value -> label shown), e.g. { "In Discussion": "Discussion" }. */
+  statusLabels?: Record<string, string>;
   /** Statuses that show the date picker with the date being optional (e.g. "Pending"). */
   optionalScheduleStatuses?: string[];
   /** When provided, the name in the header can be edited. Should reject on failure. */
@@ -229,7 +231,7 @@ const DATE_SHORTCUTS = [
   { label: "+1 Week", days: 7 },
 ];
 
-const StatusPill: React.FC<{ status?: string }> = ({ status }) => {
+const StatusPill: React.FC<{ status?: string; label?: string }> = ({ status, label }) => {
   const styles =
     STATUS_STYLES[status || ""] || STATUS_STYLES["Not Interested"];
   return (
@@ -237,7 +239,7 @@ const StatusPill: React.FC<{ status?: string }> = ({ status }) => {
       className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold rounded-full border ${styles.pill}`}
     >
       <span className={`w-1.5 h-1.5 rounded-full ${styles.dot}`} />
-      {status || "—"}
+      {label || status || "—"}
     </span>
   );
 };
@@ -321,6 +323,7 @@ const LeadActivityModal: React.FC<LeadActivityModalProps> = ({
   currentUserName = "",
   showWebsite = false,
   statusOptions,
+  statusLabels,
   optionalScheduleStatuses = [],
   onRenameCustomer,
   detailsLabel,
@@ -490,7 +493,7 @@ const LeadActivityModal: React.FC<LeadActivityModalProps> = ({
 
   const handleSave = () => {
     if (isScheduleStatus && !scheduledDate) {
-      toast.warning(`Please select a scheduled date for ${status}.`);
+      toast.warning(`Please select a scheduled date for ${statusLabels?.[status] || status}.`);
       return;
     }
     onUpdate({
@@ -589,7 +592,7 @@ const LeadActivityModal: React.FC<LeadActivityModalProps> = ({
                     New
                   </span>
                 )}
-                <StatusPill status={customer.status} />
+                <StatusPill status={customer.status} label={statusLabels?.[customer.status || ""]} />
               </div>
               <div className="flex items-center flex-wrap gap-x-3 gap-y-0.5 mt-1">
                 {customer.phone && (
@@ -704,7 +707,7 @@ const LeadActivityModal: React.FC<LeadActivityModalProps> = ({
                             <span
                               className={`w-2 h-2 rounded-full shrink-0 ${styles.dot}`}
                             />
-                            <span className="truncate">{opt}</span>
+                            <span className="truncate">{statusLabels?.[opt] || opt}</span>
                           </button>
                         );
                       })}
@@ -1011,9 +1014,9 @@ const LeadActivityModal: React.FC<LeadActivityModalProps> = ({
                               {act?.type === "status" && (
                                 <span className="flex items-center flex-wrap gap-1.5">
                                   <span>Status changed</span>
-                                  <StatusPill status={act.from} />
+                                  <StatusPill status={act.from} label={statusLabels?.[act.from || ""]} />
                                   <span className="text-gray-400">→</span>
-                                  <StatusPill status={act.to} />
+                                  <StatusPill status={act.to} label={statusLabels?.[act.to || ""]} />
                                 </span>
                               )}
                               {act?.type === "comment" && (

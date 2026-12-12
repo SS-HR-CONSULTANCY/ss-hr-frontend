@@ -24,6 +24,7 @@ import {
   ChevronsRight,
   Paperclip,
   UserPlus,
+  Upload,
 } from "lucide-react";
 
 import {
@@ -56,6 +57,7 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { isMissedFollowUp, getTodayString, formatTimeAgo } from "@/utils/helpers/followUp";
 import NewStatusTag from "@/components/common/NewStatusTag";
 import AssignLeadDialog from "@/components/admin/AssignLeadDialog";
+import FSSBulkUploadModal from "@/components/admin/FSSBulkUploadModal";
 
 const FSS_TODAY_FILTER_KEY = "fss.todayFilter";
 
@@ -67,6 +69,13 @@ const FSS_STATUS_OPTIONS = [
   "Completed",
   "Lost",
 ];
+
+// Display names for statuses. The stored values stay the same (DB, filters, API).
+const FSS_STATUS_LABELS: Record<string, string> = {
+  "Need Follow Up": "Follow Up",
+  "In Discussion": "Discussion",
+};
+const fssStatusLabel = (status?: string) => (status ? FSS_STATUS_LABELS[status] || status : "");
 
 const FSS_SERVICES = [
   "Full Stack Web Development",
@@ -310,6 +319,7 @@ const FullStackSolutionsPage: React.FC = () => {
 
   // Modals & Drawers
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
+  const [isBulkUploadOpen, setIsBulkUploadOpen] = useState<boolean>(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const [selectedContact, setSelectedContact] = useState<IFullStackContact | null>(null);
 
@@ -367,6 +377,7 @@ const FullStackSolutionsPage: React.FC = () => {
         status: statusFilter,
         assignedTo: assignedStaffFilter,
         scheduledDate: scheduledDateFilter,
+        includeOverdue: true,
       }),
   });
 
@@ -773,12 +784,12 @@ const FullStackSolutionsPage: React.FC = () => {
             setScheduledDateFilter(isTodayFilter ? "any" : getTodayString());
             setPage(1);
           }}
-          className={`shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+          className={`shrink-0 inline-flex items-center justify-center gap-1 px-2 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
             isTodayFilter
               ? "bg-indigo-600 border-green-500 text-white hover:bg-indigo-700"
               : "bg-white dark:bg-gray-900 border-green-500 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
           }`}
-          title={isTodayFilter ? "Showing today's follow-ups — click to clear" : "Show today's follow-ups"}
+          title={isTodayFilter ? "Showing today's and overdue follow-ups — click to clear" : "Show today's and overdue follow-ups"}
         >
           Today
           {isTodayFilter && <X className="w-3 h-3" />}
@@ -790,7 +801,7 @@ const FullStackSolutionsPage: React.FC = () => {
           {/* Status Filter */}
           {["all", ...FSS_STATUS_OPTIONS].map((st) => {
             const active = statusFilter === st;
-            const label = st === "all" ? "All" : st;
+            const label = st === "all" ? "All" : fssStatusLabel(st);
             const count = st === "all" ? statusCounts.all : statusCounts.byStatus[st] || 0;
             return (
               <button
@@ -801,7 +812,7 @@ const FullStackSolutionsPage: React.FC = () => {
                   setPage(1);
                 }}
                 title={`${label} (${count})`}
-                className={`grow basis-28 max-w-36 px-1.5 inline-flex items-center justify-center gap-1 py-1.5 text-xs font-semibold rounded-lg border transition-all cursor-pointer whitespace-nowrap ${
+                className={`px-2 inline-flex items-center justify-center gap-1 py-1 text-xs font-semibold rounded-lg border transition-all cursor-pointer whitespace-nowrap ${
                   st === "all"
                     ? active
                       ? "bg-indigo-600 border-indigo-600 text-white"
@@ -835,14 +846,24 @@ const FullStackSolutionsPage: React.FC = () => {
           )}
         </div>
 
-        {/* Add New Contact (pinned to the right of the header bar) */}
-        <button
-          onClick={handleOpenAddModal}
-          className="md:ml-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          Add Contact
-        </button>
+        {/* Bulk Upload + Add New Contact (pinned to the right of the header bar) */}
+        <div className="md:ml-auto flex items-center gap-2 shrink-0">
+          <button
+            onClick={() => setIsBulkUploadOpen(true)}
+            title="Import contacts from an Excel or CSV file"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-500 bg-white hover:bg-emerald-50 text-emerald-700 text-xs font-semibold shadow-sm transition-colors dark:bg-gray-900 dark:text-emerald-400 dark:hover:bg-emerald-950/30"
+          >
+            <Upload className="w-4 h-4" />
+            Bulk Upload
+          </button>
+          <button
+            onClick={handleOpenAddModal}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            Add Contact
+          </button>
+        </div>
       </div>
       </div>
 
@@ -966,7 +987,7 @@ const FullStackSolutionsPage: React.FC = () => {
                             contact.status
                           )}`}
                         >
-                          {contact.status}
+                          {fssStatusLabel(contact.status)}
                         </span>
                       </td>
 
@@ -1279,7 +1300,7 @@ ${assignees}`
                 >
                   {FSS_STATUS_OPTIONS.map((st) => (
                     <option key={st} value={st}>
-                      {st}
+                      {fssStatusLabel(st)}
                     </option>
                   ))}
                 </select>
@@ -1344,6 +1365,7 @@ ${assignees}`
         currentUserName={user?.fullName || user?.username || ""}
         showWebsite
         statusOptions={FSS_STATUS_OPTIONS}
+        statusLabels={FSS_STATUS_LABELS}
         detailsLabel="Contact Info"
         renderDetails={renderContactDetails}
         reportLabel={`Attachments${selectedContact?.attachments?.length ? ` (${selectedContact.attachments.length})` : ""}`}
@@ -1351,6 +1373,8 @@ ${assignees}`
         renderReport={renderAttachments}
         onSummarizeComment={(content) => adminSummarizeFSSLeadComment(content)}
       />
+
+      <FSSBulkUploadModal open={isBulkUploadOpen} onOpenChange={setIsBulkUploadOpen} />
 
       <AssignLeadDialog
         open={!!assignTarget}
