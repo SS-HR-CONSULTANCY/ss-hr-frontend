@@ -126,6 +126,7 @@ const Sidebar: React.FC<SidebarProps> = ({ routes }) => {
           page: 1,
           limit: 1,
           scheduledDate: todayDateString,
+          includeOverdue: true,
         });
         return (res?.stats?.pending || 0) + (res?.stats?.needFollowUp || 0);
       } catch (e) {

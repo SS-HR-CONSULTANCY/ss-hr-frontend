@@ -81,6 +81,8 @@ export interface FSSFetchParams {
   state?: string;
   assignedTo?: string;
   scheduledDate?: string;
+  /** With a scheduledDate: also include earlier Pending / Need Follow Up contacts (overdue) */
+  includeOverdue?: boolean;
   /** Only contacts that moved into their current status in the last 24 hours */
   newOnly?: boolean;
 }
@@ -95,6 +97,7 @@ export const adminFetchAllFSSContacts = async (params: FSSFetchParams): Promise<
   if (params.state && params.state !== "all") queryParams.set("state", params.state);
   if (params.assignedTo && params.assignedTo !== "all") queryParams.set("assignedTo", params.assignedTo);
   if (params.scheduledDate && params.scheduledDate !== "any") queryParams.set("scheduledDate", params.scheduledDate);
+  if (params.includeOverdue) queryParams.set("includeOverdue", "true");
   if (params.newOnly) queryParams.set("newOnly", "true");
 
   const res = await axiosInstance.get(`/admin/full-stack-contacts?${queryParams.toString()}`);
