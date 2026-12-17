@@ -12,8 +12,13 @@ import {
   ClipboardPaste,
 } from "lucide-react";
 import { toast } from "react-toastify";
-import { axiosInstance } from "@/lib/axios";
 import type { IContactAttachment } from "@/types/contactAttachment";
+import {
+  formatAttachmentSize as formatSize,
+  formatAttachmentWhen as formatWhen,
+  getAttachmentUrl as fileUrl,
+  sortAttachmentsNewest,
+} from "@/utils/helpers/attachmentHelpers";
 
 interface AttachableContact {
   _id: string;
@@ -42,27 +47,17 @@ const kindOf = (f: File): "audio" | "image" | null => {
   return null;
 };
 
-const formatSize = (bytes: number) =>
-  bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-
-const formatWhen = (iso: string) =>
-  new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-
-/** Absolute URL for a served attachment path (the API base already ends in /api). */
-const fileUrl = (a: IContactAttachment) => `${(axiosInstance.defaults.baseURL || "").replace(/\/$/, "")}${a.url}`;
-
 function ContactAttachmentsPanel<T extends AttachableContact>({ contact, uploadFiles, deleteAttachment, onChange }: Props<T>) {
   const [pending, setPending] = useState<File[]>([]);
   const [note, setNote] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [failedAudioIds, setFailedAudioIds] = useState<Record<string, boolean>>({});
   const [dragOver, setDragOver] = useState(false);
   const [preview, setPreview] = useState<IContactAttachment | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const attachments = [...(contact.attachments || [])].sort(
-    (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
-  );
+  const attachments = sortAttachmentsNewest(contact.attachments);
   const recordings = attachments.filter((a) => a.kind === "audio");
   const screenshots = attachments.filter((a) => a.kind === "image");
   const uploading = progress !== null;
@@ -333,7 +328,19 @@ function ContactAttachmentsPanel<T extends AttachableContact>({ contact, uploadF
                   </a>
                   <DeleteButton a={a} />
                 </div>
-                <audio controls preload="none" src={fileUrl(a)} className="w-full h-9" />
+                {failedAudioIds[a._id] ? (
+                  <p className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-lg px-2.5 py-1.5">
+                    Audio file unavailable on this server (missing from uploads).
+                  </p>
+                ) : (
+                  <audio
+                    controls
+                    preload="metadata"
+                    src={fileUrl(a)}
+                    onError={() => setFailedAudioIds((prev) => ({ ...prev, [a._id]: true }))}
+                    className="w-full h-9"
+                  />
+                )}
                 {a.note && <p className="text-[11px] text-gray-600 dark:text-gray-400">{a.note}</p>}
               </li>
             ))}
