@@ -45,6 +45,7 @@ import StaffMultiSelect from "@/components/admin/StaffMultiSelect";
 import { adminFetchSystemStaff, type AssignedStaff } from "@/utils/apis/adminPlatformLeadsApi";
 import LeadActivityModal from "@/components/admin/LeadActivityModal";
 import ContactAttachmentsPanel from "@/components/admin/ContactAttachmentsPanel";
+import ContactVoicesCell from "@/components/admin/ContactVoicesCell";
 import type { ImportedCustomer, ImportedCustomerActivity } from "@/utils/apis/adminPlatformLeadsApi";
 import {
   Dialog,
@@ -871,15 +872,16 @@ const FullStackSolutionsPage: React.FC = () => {
       <div className="bg-white dark:bg-gray-950 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden w-full">
         {/* Short pages are padded with blank rows (below) so the card never shrinks */}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1100px] table-fixed text-left border-collapse">
+          <table className="w-full min-w-[1200px] table-fixed text-left border-collapse">
             {/* Fixed column widths so columns don't resize with their content */}
             <colgroup>
-              <col className="w-[17%]" />
-              <col className="w-[13%]" />
+              <col className="w-[15%]" />
+              <col className="w-[12%]" />
               <col className="w-[9%]" />
+              <col className="w-[10%]" />
               <col className="w-[11%]" />
-              <col className="w-[11%]" />
-              <col className="w-[25%]" />
+              <col className="w-[17%]" />
+              <col className="w-[12%]" />
               <col className="w-[14%]" />
             </colgroup>
             <thead>
@@ -890,19 +892,20 @@ const FullStackSolutionsPage: React.FC = () => {
                 <th className="px-4 py-3 text-left">Scheduled Date</th>
                 <th className="px-4 py-3 text-left">{isStaff ? "Colleague" : "Assigned Staff"}</th>
                 <th className="px-4 py-3 text-left">Comments</th>
+                <th className="px-2.5 py-3 text-left">Audio</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-xs">
               {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="px-4 h-[384px] text-center text-gray-400">
+                  <td colSpan={8} className="px-4 h-[384px] text-center text-gray-400">
                     Loading Full Stack Solutions contacts...
                   </td>
                 </tr>
               ) : contacts.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 h-[384px] text-center">
+                  <td colSpan={8} className="px-4 h-[384px] text-center">
                     <div className="flex flex-col items-center justify-center space-y-2">
                       <div className="w-10 h-10 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-500 flex items-center justify-center">
                         <Users className="w-5 h-5" />
@@ -1049,6 +1052,11 @@ ${assignees}`
                         <FSSCommentCell comment={getLatestComment(contact)} />
                       </td>
 
+                      {/* Added Audio */}
+                      <td className="px-2.5 py-1.5">
+                        <ContactVoicesCell attachments={contact.attachments} />
+                      </td>
+
                       {/* Actions */}
                       <td className="px-4 py-1.5 text-right">
                         <div className="flex items-center justify-end gap-1.5">
@@ -1083,7 +1091,7 @@ ${assignees}`
                 contacts.length > 0 &&
                 Array.from({ length: Math.max(0, limit - contacts.length) }, (_, i) => (
                   <tr key={`filler-${i}`} aria-hidden="true" className="h-[48px]">
-                    <td colSpan={7} />
+                    <td colSpan={8} />
                   </tr>
                 ))}
             </tbody>

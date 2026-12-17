@@ -517,3 +517,20 @@ body {
 .animate-marquee:hover {
   animation-play-state: paused;
 }
+
+/* WhatsApp-style flowing audio waveform bars */
+@keyframes wa-audio-flow {
+  0%, 100% {
+    transform: scaleY(0.45);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.animate-wa-audio-bar {
+  transform-origin: center;
+  animation: wa-audio-flow 1.2s ease-in-out infinite;
+}
