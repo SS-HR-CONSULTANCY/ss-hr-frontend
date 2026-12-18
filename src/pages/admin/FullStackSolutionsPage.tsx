@@ -109,9 +109,9 @@ const ScheduledDateCell: React.FC<{ date?: string; missed: boolean }> = ({ date,
           ? { text: "Overdue", cls: "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800" }
           : null;
   return (
-    <div className="flex flex-col gap-0.5">
+    <div className="flex flex-col items-center gap-0.5">
       <span
-        className={`inline-flex items-center gap-1 text-[11px] font-medium ${
+        className={`inline-flex items-center justify-center gap-1 text-[11px] font-medium ${
           missed ? "text-red-600 dark:text-red-400" : "text-gray-700 dark:text-gray-300"
         }`}
       >
@@ -119,7 +119,7 @@ const ScheduledDateCell: React.FC<{ date?: string; missed: boolean }> = ({ date,
         {label}
       </span>
       {tag && (
-        <span className={`self-start px-1.5 py-px rounded border text-[10px] font-semibold ${tag.cls}`}>
+        <span className={`self-center px-1.5 py-px rounded border text-[10px] font-semibold ${tag.cls}`}>
           {tag.text}
         </span>
       )}
@@ -886,14 +886,14 @@ const FullStackSolutionsPage: React.FC = () => {
             </colgroup>
             <thead>
               <tr className="border-b border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
-                <th className="px-4 py-3 text-left">Contact / Client</th>
-                <th className="px-4 py-3 text-left">Phone & Email</th>
-                <th className="px-4 py-3 text-left">Status</th>
-                <th className="px-4 py-3 text-left">Scheduled Date</th>
-                <th className="px-4 py-3 text-left">{isStaff ? "Colleague" : "Assigned Staff"}</th>
-                <th className="px-4 py-3 text-left">Comments</th>
-                <th className="px-2.5 py-3 text-left">Audio</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-3 py-3 text-center">Client Name</th>
+                <th className="px-3 py-3 text-center">Contact</th>
+                <th className="px-3 py-3 text-center">Status</th>
+                <th className="px-3 py-3 text-center">Scheduled</th>
+                <th className="px-3 py-3 text-center">{isStaff ? "Colleague" : "Assigned Staff"}</th>
+                <th className="px-3 py-3 text-center">Comments</th>
+                <th className="px-3 py-3 text-center">Audio</th>
+                <th className="px-3 py-3 text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-xs">
@@ -937,54 +937,58 @@ const FullStackSolutionsPage: React.FC = () => {
                       className="h-[48px] hover:bg-gray-50/60 dark:hover:bg-gray-900/40 transition-colors"
                     >
                       {/* Name & Company */}
-                      <td className="px-4 py-1.5">
-                        <div className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-1.5 min-w-0">
-                          <span title={contact.name} className="truncate">{truncateText(contact.name)}</span>
-                          <NewStatusTag lead={contact} />
+                      <td className="px-4 py-1.5 text-left">
+                        <div className="flex flex-col items-start">
+                          <div className="font-semibold text-gray-900 dark:text-gray-100 flex items-center justify-start gap-1.5 min-w-0 w-full">
+                            <span title={contact.name} className="truncate">{truncateText(contact.name)}</span>
+                            <NewStatusTag lead={contact} />
+                          </div>
+                          {contact.companyName && contact.companyName.trim().toLowerCase() !== contact.name.trim().toLowerCase() ? (
+                            <div className="text-[11px] text-gray-500 flex items-center justify-start gap-1 mt-0.5 max-w-full">
+                              <Building className="w-3 h-3 text-gray-400 shrink-0" />
+                              <span title={contact.companyName} className="truncate">{truncateText(contact.companyName)}</span>
+                            </div>
+                          ) : null}
+                          {contact.state || contact.city ? (
+                            <div className="text-[10px] text-gray-400 mt-0.5 truncate max-w-full">
+                              {[contact.city, contact.state].filter(Boolean).join(", ")}
+                            </div>
+                          ) : null}
                         </div>
-                        {contact.companyName && contact.companyName.trim().toLowerCase() !== contact.name.trim().toLowerCase() ? (
-                          <div className="text-[11px] text-gray-500 flex items-center gap-1 mt-0.5">
-                            <Building className="w-3 h-3 text-gray-400" />
-                            <span title={contact.companyName}>{truncateText(contact.companyName)}</span>
-                          </div>
-                        ) : null}
-                        {contact.state || contact.city ? (
-                          <div className="text-[10px] text-gray-400 mt-0.5">
-                            {[contact.city, contact.state].filter(Boolean).join(", ")}
-                          </div>
-                        ) : null}
                       </td>
 
                       {/* Phone & Email */}
-                      <td className="px-4 py-1.5">
-                        <div className="flex items-center gap-1.5 font-mono text-gray-800 dark:text-gray-200">
-                          <span className="whitespace-nowrap">{contact.phone}</span>
-                          {cleanPhone && (
+                      <td className="px-3 py-1.5 text-center">
+                        <div className="flex flex-col items-center">
+                          <div className="flex items-center justify-center gap-1.5 font-mono text-gray-800 dark:text-gray-200">
+                            <span className="whitespace-nowrap">{contact.phone}</span>
+                            {cleanPhone && (
+                              <a
+                                href={`https://wa.me/${cleanPhone}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                title="Chat on WhatsApp"
+                                className="text-emerald-600 hover:text-emerald-700 dark:text-emerald-400"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" />
+                              </a>
+                            )}
+                          </div>
+                          {contact.email ? (
                             <a
-                              href={`https://wa.me/${cleanPhone}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              title="Chat on WhatsApp"
-                              className="text-emerald-600 hover:text-emerald-700 dark:text-emerald-400"
+                              href={`mailto:${contact.email}`}
+                              className="text-[11px] text-blue-600 hover:underline dark:text-blue-400 block mt-0.5 truncate max-w-[180px]"
                             >
-                              <MessageCircle className="w-3.5 h-3.5" />
+                              {contact.email}
                             </a>
+                          ) : (
+                            <span className="text-[11px] text-gray-400">No email</span>
                           )}
                         </div>
-                        {contact.email ? (
-                          <a
-                            href={`mailto:${contact.email}`}
-                            className="text-[11px] text-blue-600 hover:underline dark:text-blue-400 block mt-0.5 truncate max-w-[180px]"
-                          >
-                            {contact.email}
-                          </a>
-                        ) : (
-                          <span className="text-[11px] text-gray-400">No email</span>
-                        )}
                       </td>
 
                       {/* Status */}
-                      <td className="px-4 py-1.5">
+                      <td className="px-3 py-1.5 text-center">
                         <span
                           className={`inline-block px-2 py-0.5 rounded-full border text-[11px] font-medium ${getStatusBadgeClass(
                             contact.status
@@ -995,81 +999,87 @@ const FullStackSolutionsPage: React.FC = () => {
                       </td>
 
                       {/* Scheduled Date */}
-                      <td className="px-4 py-1.5 whitespace-nowrap">
+                      <td className="px-3 py-1.5 text-center whitespace-nowrap">
                         <ScheduledDateCell date={contact.scheduledDate} missed={missed} />
                       </td>
 
                       {/* Admins pick assignees here; staff get an Assign button to hand the lead to a colleague */}
-                      <td className="px-4 py-1.5">
-                        {isStaff ? (
-                          (() => {
-                            // Leads a colleague handed to me get an amber button with their initial
-                            const fromColleague = getAssignedToMeBy(contact, user?._id, [
-                              user?.fullName,
-                              (user as any)?.username,
-                            ]);
-                            const assignees = contact.assignedTo?.length
-                              ? `Assigned to: ${contact.assignedTo.map((s) => s.fullName || s.username).join(", ")}`
-                              : "Assign this lead to a colleague";
-                            return (
-                              <button
-                                type="button"
-                                onClick={() => setAssignTarget(contact)}
-                                title={
-                                  fromColleague
-                                    ? `${fromColleague.by} assigned this lead to you ${formatTimeAgo(new Date(fromColleague.at))}
+                      <td className="px-3 py-1.5 text-center">
+                        <div className="flex justify-center">
+                          {isStaff ? (
+                            (() => {
+                              // Leads a colleague handed to me get an amber button with their initial
+                              const fromColleague = getAssignedToMeBy(contact, user?._id, [
+                                user?.fullName,
+                                (user as any)?.username,
+                              ]);
+                              const assignees = contact.assignedTo?.length
+                                ? `Assigned to: ${contact.assignedTo.map((s) => s.fullName || s.username).join(", ")}`
+                                : "Assign this lead to a colleague";
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={() => setAssignTarget(contact)}
+                                  title={
+                                    fromColleague
+                                      ? `${fromColleague.by} assigned this lead to you ${formatTimeAgo(new Date(fromColleague.at))}
 ${assignees}`
-                                    : assignees
-                                }
-                                className={`inline-flex items-center whitespace-nowrap gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
-                                  fromColleague
-                                    ? "bg-amber-50 text-amber-800 hover:bg-amber-100 border-amber-300 ring-1 ring-amber-400/40 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800 dark:hover:bg-amber-900/50"
-                                    : "bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800 dark:hover:bg-indigo-900/60"
-                                }`}
-                              >
-                                {fromColleague ? (
-                                  <span className="w-4 h-4 -ml-0.5 shrink-0 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center uppercase">
-                                    {fromColleague.by.charAt(0)}
-                                  </span>
-                                ) : (
-                                  <UserPlus className="w-3.5 h-3.5" />
-                                )}
-                                {fromColleague ? `From ${fromColleague.by.split(" ")[0]}` : "Assign Colleague"}
-                              </button>
-                            );
-                          })()
-                        ) : (
-                          <StaffMultiSelect
-                            staff={staffList}
-                            value={(contact.assignedTo || []).map((s) => s._id)}
-                            onChange={(staffIds) => assignMutation.mutate({ id: contact._id, staffIds })}
-                          />
-                        )}
+                                      : assignees
+                                  }
+                                  className={`inline-flex items-center whitespace-nowrap gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                                    fromColleague
+                                      ? "bg-amber-50 text-amber-800 hover:bg-amber-100 border-amber-300 ring-1 ring-amber-400/40 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800 dark:hover:bg-amber-900/50"
+                                      : "bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800 dark:hover:bg-indigo-900/60"
+                                  }`}
+                                >
+                                  {fromColleague ? (
+                                    <span className="w-4 h-4 -ml-0.5 shrink-0 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center uppercase">
+                                      {fromColleague.by.charAt(0)}
+                                    </span>
+                                  ) : (
+                                    <UserPlus className="w-3.5 h-3.5" />
+                                  )}
+                                  {fromColleague ? `From ${fromColleague.by.split(" ")[0]}` : "Assign Colleague"}
+                                </button>
+                              );
+                            })()
+                          ) : (
+                            <StaffMultiSelect
+                              staff={staffList}
+                              value={(contact.assignedTo || []).map((s) => s._id)}
+                              onChange={(staffIds) => assignMutation.mutate({ id: contact._id, staffIds })}
+                            />
+                          )}
+                        </div>
                       </td>
 
                       {/* Comments */}
-                      <td className="px-4 py-1.5">
-                        <FSSCommentCell comment={getLatestComment(contact)} />
+                      <td className="px-3 py-1.5 text-center">
+                        <div className="flex justify-center">
+                          <FSSCommentCell comment={getLatestComment(contact)} />
+                        </div>
                       </td>
 
                       {/* Added Audio */}
-                      <td className="px-2.5 py-1.5">
-                        <ContactVoicesCell attachments={contact.attachments} />
+                      <td className="px-3 py-1.5 text-left">
+                        <div className="flex justify-start">
+                          <ContactVoicesCell attachments={contact.attachments} />
+                        </div>
                       </td>
 
                       {/* Actions */}
-                      <td className="px-4 py-1.5 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td className="px-3 py-1.5 text-center">
+                        <div className="flex items-center justify-center gap-1.5">
                           <button
                             onClick={() => handleOpenDrawer(contact)}
-                            title={missed ? `Follow-up date is in the past (${contact.scheduledDate?.split("T")[0]})` : "Update Lead"}
+                            title={missed ? `Follow-up date is in the past (${contact.scheduledDate?.split("T")[0]})` : "Update"}
                             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-400 dark:hover:bg-blue-900/60 border transition-colors cursor-pointer ${
                               missed
                                 ? "border-red-300 dark:border-red-800 ring-1 ring-red-400/30"
                                 : "border-blue-200 dark:border-blue-800"
                             }`}
                           >
-                            Update Lead
+                            Update
                             {missed && <AlertTriangle className="h-3.5 w-3.5 text-red-600 dark:text-red-400 shrink-0" />}
                           </button>
                           <button
