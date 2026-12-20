@@ -30,6 +30,7 @@ import {
   ListTodo,
   CheckSquare,
   StickyNote,
+  X,
 } from "lucide-react";
 import React from "react";
 import { SingleTab } from "./SingleTab";
@@ -60,7 +61,7 @@ const formatDuration = (ms: number): string => {
   return `${pad(h)}:${pad(m)}:${pad(sec)}`;
 };
 
-const Sidebar: React.FC<SidebarProps> = ({ routes }) => {
+const Sidebar: React.FC<SidebarProps> = ({ routes, mobileOpen = false, onCloseMobile }) => {
   const { handleLogout } = useAuthHook();
   const dispatch = useDispatch<AppDispatch>();
   const { sidebarOpen } = useSelector((state: RootState) => state.app);
@@ -224,11 +225,23 @@ const Sidebar: React.FC<SidebarProps> = ({ routes }) => {
 
   return (
     <div
-      className="w-72 bg-white text-slate-700 border-r border-[#b2ebf2] shadow-sm overflow-y-scroll no-scrollbar transition-all duration-300 hidden md:flex flex-col"
+      className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] md:static md:z-auto md:max-w-none md:translate-x-0 bg-white text-slate-700 border-r border-[#b2ebf2] shadow-sm overflow-y-auto no-scrollbar transition-transform duration-300 flex flex-col ${
+        mobileOpen ? "translate-x-0" : "-translate-x-full"
+      }`}
     >
+      {onCloseMobile && (
+        <button
+          type="button"
+          aria-label="Close menu"
+          className="md:hidden absolute top-3 right-3 z-10 p-1.5 rounded-md text-slate-500 hover:bg-[#e0f7fa]"
+          onClick={onCloseMobile}
+        >
+          <X className="size-5" />
+        </button>
+      )}
       <div className="p-4 flex-1">
         <ul className="space-y-3">
-          <li className="px-3 pb-3 pt-2 flex items-center justify-between gap-2">
+          <li className="px-3 pb-3 pt-2 pr-10 md:pr-3 flex items-center justify-between gap-2">
             <span className="text-2xl font-bold tracking-tight block truncate capitalize min-w-0" style={{ color: "#00b5cc" }} title={user?.fullName || user?.email || "Dashboard"}>
               {user?.fullName || user?.email || "Dashboard"}
             </span>

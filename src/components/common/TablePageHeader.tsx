@@ -12,9 +12,9 @@ const TablePageHeader = ({
   actionButton,
 }: TablePageHeaderProps) => {
   return (
-    <div className="flex justify-between items-center mb-6">
+    <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center mb-4 md:mb-6">
       <div>
-        <h1 className="text-2xl font-bold">{title}</h1>
+        <h1 className="text-xl md:text-2xl font-bold">{title}</h1>
         {subtitle && <p className="text-muted-foreground">{subtitle}</p>}
       </div>
       {actionButton && actionButton}
