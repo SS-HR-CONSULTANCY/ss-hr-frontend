@@ -355,7 +355,7 @@ const AdminExpensesAndCosts: React.FC = () => {
                 </div>
 
                 {/* Row 3: Date, Bill Number, Amount & Currency in 1 row */}
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="space-y-1.5">
                     <label className="text-xs font-medium">Date</label>
                     <Input
