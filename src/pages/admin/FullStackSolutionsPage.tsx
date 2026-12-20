@@ -813,7 +813,9 @@ const FullStackSolutionsPage: React.FC = () => {
                   setPage(1);
                 }}
                 title={`${label} (${count})`}
-                className={`px-2 inline-flex items-center justify-center gap-1 py-1 text-xs font-semibold rounded-lg border transition-all cursor-pointer whitespace-nowrap ${
+                className={`px-2 items-center justify-center gap-1 py-1 text-xs font-semibold rounded-lg border transition-all cursor-pointer whitespace-nowrap ${
+                  st === "all" || st === "Completed" ? "hidden md:inline-flex" : "inline-flex"
+                } ${
                   st === "all"
                     ? active
                       ? "bg-indigo-600 border-indigo-600 text-white"
@@ -852,7 +854,7 @@ const FullStackSolutionsPage: React.FC = () => {
           <button
             onClick={() => setIsBulkUploadOpen(true)}
             title="Import contacts from an Excel or CSV file"
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-500 bg-white hover:bg-emerald-50 text-emerald-700 text-xs font-semibold shadow-sm transition-colors dark:bg-gray-900 dark:text-emerald-400 dark:hover:bg-emerald-950/30"
+            className="hidden md:inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-500 bg-white hover:bg-emerald-50 text-emerald-700 text-xs font-semibold shadow-sm transition-colors dark:bg-gray-900 dark:text-emerald-400 dark:hover:bg-emerald-950/30"
           >
             <Upload className="w-4 h-4" />
             Bulk Upload
