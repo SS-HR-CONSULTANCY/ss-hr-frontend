@@ -50,7 +50,7 @@ const LoginPage: React.FC<LoginProps> = ({ role }) => {
       if (user.role === "user") {
         navigate("/", { replace: true });
       } else if (user.role === "admin" || user.role === "staff") {
-        navigate("/ss-hr-admin", { replace: true });
+        navigate("/ss-hr-admin/full-stack-solutions", { replace: true });
       } else {
         navigate("/", { replace: true });
       }
