@@ -49,7 +49,6 @@ import { adminFetchAllWhatsappEnquiries } from "@/utils/apis/adminWhatsappEnquir
 import { adminFetchAllPlatformLeads } from "@/utils/apis/adminPlatformLeadsApi";
 import { adminFetchAllBills } from "@/utils/apis/adminBillApi";
 import { adminFetchDailyDutiesPendingCount } from "@/utils/apis/adminDailyDutyApi";
-import { adminFetchAllFSSContacts } from "@/utils/apis/adminFullStackContactApi";
 import NotificationBell from "@/components/common/NotificationBell";
 
 const formatDuration = (ms: number): string => {
@@ -112,24 +111,6 @@ const Sidebar: React.FC<SidebarProps> = ({ routes, mobileOpen = false, onCloseMo
           pagination: { page: 1, limit: 1, scheduledDate: todayDateString, today: todayDateString },
         });
         return res?.stats?.pending || 0;
-      } catch (e) {
-        return 0;
-      }
-    },
-    refetchInterval: 60000,
-  });
-
-  const { data: fssPendingTodayCount = 0 } = useQuery({
-    queryKey: ["adminFSSPendingTodayCount", todayDateString],
-    queryFn: async () => {
-      try {
-        const res = await adminFetchAllFSSContacts({
-          page: 1,
-          limit: 1,
-          scheduledDate: todayDateString,
-          includeOverdue: true,
-        });
-        return (res?.stats?.pending || 0) + (res?.stats?.needFollowUp || 0);
       } catch (e) {
         return 0;
       }
@@ -285,15 +266,12 @@ const Sidebar: React.FC<SidebarProps> = ({ routes, mobileOpen = false, onCloseMo
               route.path === "bills";
             const isDailyDuties = route.path === "daily-duties" || normalizedName === "daily-duties";
             const isContactList = route.path === "telecaller-leads" || normalizedName === "contact-list";
-            const isFSS = route.path === "full-stack-solutions" || normalizedName === "full-stack-solutions";
 
             const badge =
               normalizedName === "follow-ups"
                 ? todayFollowUpsCount
                 : isContactList
                 ? pendingContactsCount
-                : isFSS
-                ? fssPendingTodayCount
                 : isBills
                 ? pendingReviewsCount
                 : isDailyDuties
@@ -308,8 +286,6 @@ const Sidebar: React.FC<SidebarProps> = ({ routes, mobileOpen = false, onCloseMo
                 ? "bg-amber-500"
                 : isContactList
                 ? "bg-orange-500"
-                : isFSS
-                ? "bg-red-500"
                 : isDailyDuties
                 ? stuckDutiesCount > 0
                   ? "bg-rose-500 animate-pulse"

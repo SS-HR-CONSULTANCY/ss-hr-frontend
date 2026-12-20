@@ -19,11 +19,8 @@ const WhatsAppAudioWave: React.FC<{ showDot?: boolean; className?: string }> = (
     {WAVE_BAR_HEIGHTS.map((height, idx) => (
       <span
         key={idx}
-        className="w-[2px] rounded-full bg-current animate-wa-audio-bar"
-        style={{
-          height: `${height}px`,
-          animationDelay: `${idx * 95}ms`,
-        }}
+        className="w-[2px] rounded-full bg-current"
+        style={{ height: `${height}px` }}
       />
     ))}
   </span>
