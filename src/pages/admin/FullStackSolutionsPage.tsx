@@ -12,8 +12,8 @@ import {
   AlertTriangle,
   Plus,
   Trash2,
-  MessageCircle,
   Building,
+  MessageCircle,
   ChevronLeft,
   ChevronRight,
   MapPin,
@@ -756,9 +756,9 @@ const FullStackSolutionsPage: React.FC = () => {
 
       <div className="flex flex-col xl:flex-row items-stretch gap-3">
       {/* Search and Filters Bar */}
-      <div className="bg-white dark:bg-gray-950 p-2.5 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 flex flex-col md:flex-row items-stretch md:items-center gap-2 flex-1 min-w-0">
+      <div className="bg-white dark:bg-gray-950 p-2.5 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 flex flex-wrap md:flex-nowrap items-stretch md:items-center gap-2 flex-1 min-w-0">
         {/* Search */}
-        <div className="relative min-w-[160px] md:flex-none md:w-48">
+        <div className="relative basis-full md:basis-auto min-w-[160px] md:flex-none md:w-48">
           <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
@@ -785,7 +785,7 @@ const FullStackSolutionsPage: React.FC = () => {
             setScheduledDateFilter(isTodayFilter ? "any" : getTodayString());
             setPage(1);
           }}
-          className={`shrink-0 inline-flex items-center justify-center gap-1 px-2 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+          className={`flex-1 md:flex-none shrink-0 inline-flex items-center justify-center gap-1 px-2 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
             isTodayFilter
               ? "bg-indigo-600 border-green-500 text-white hover:bg-indigo-700"
               : "bg-white dark:bg-gray-900 border-green-500 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
@@ -798,22 +798,24 @@ const FullStackSolutionsPage: React.FC = () => {
 
 
         {/* Filters */}
-        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+        <div className="contents md:flex md:flex-wrap md:items-center md:gap-2 md:flex-1 md:min-w-0">
           {/* Status Filter */}
           {["all", ...FSS_STATUS_OPTIONS].map((st) => {
             const active = statusFilter === st;
             const label = st === "all" ? "All" : fssStatusLabel(st);
             const count = st === "all" ? statusCounts.all : statusCounts.byStatus[st] || 0;
             return (
+              <React.Fragment key={st}>
+                {/* Mobile only: force a line break so row 1 = Today / Pending / Follow Up */}
+                {st === "In Discussion" && <span className="basis-full h-0 md:hidden" aria-hidden="true" />}
               <button
-                key={st}
                 type="button"
                 onClick={() => {
                   setStatusFilter(st);
                   setPage(1);
                 }}
                 title={`${label} (${count})`}
-                className={`px-2 items-center justify-center gap-1 py-1 text-xs font-semibold rounded-lg border transition-all cursor-pointer whitespace-nowrap ${
+                className={`px-2 items-center justify-center gap-1 py-1 text-xs font-semibold rounded-lg border transition-all cursor-pointer whitespace-nowrap flex-1 md:flex-none ${
                   st === "all" || st === "Completed" ? "hidden md:inline-flex" : "inline-flex"
                 } ${
                   st === "all"
@@ -834,6 +836,7 @@ const FullStackSolutionsPage: React.FC = () => {
                   {count}
                 </span>
               </button>
+              </React.Fragment>
             );
           })}
 
@@ -850,7 +853,7 @@ const FullStackSolutionsPage: React.FC = () => {
         </div>
 
         {/* Bulk Upload + Add New Contact (pinned to the right of the header bar) */}
-        <div className="md:ml-auto flex items-center gap-2 shrink-0">
+        <div className="contents md:flex md:ml-auto md:items-center md:gap-2 md:shrink-0">
           <button
             onClick={() => setIsBulkUploadOpen(true)}
             title="Import contacts from an Excel or CSV file"
@@ -861,7 +864,7 @@ const FullStackSolutionsPage: React.FC = () => {
           </button>
           <button
             onClick={handleOpenAddModal}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors"
+            className="flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors"
           >
             <Plus className="w-4 h-4" />
             Add Contact
@@ -970,7 +973,7 @@ const FullStackSolutionsPage: React.FC = () => {
                                 target="_blank"
                                 rel="noreferrer"
                                 title="Chat on WhatsApp"
-                                className="text-emerald-600 hover:text-emerald-700 dark:text-emerald-400"
+                                className="hidden md:inline-flex text-emerald-600 hover:text-emerald-700 dark:text-emerald-400"
                               >
                                 <MessageCircle className="w-3.5 h-3.5" />
                               </a>
